@@ -1,0 +1,4371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bento Chef: Decorate!</title>
+  <!-- Optional cozy rounded display fonts with clean system fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       COZY KAWAII DESIGN TOKENS & BASE STYLES
+       ========================================================================= */
+    :root {
+      --cream: #fff9ef;
+      --cream-warm: #fdf1dc;
+      --cream-dark: #f2dfc0;
+      --brown: #6a3d24;
+      --brown-soft: #8c5a3c;
+      --brown-border: #c59b72;
+      --gold: #f5b942;
+      --gold-deep: #d98218;
+      --rose: #e35d81;
+      --rose-soft: #ff9eb5;
+      --mint: #7ec48f;
+      --shadow-soft: 0 6px 18px rgba(82, 42, 18, 0.18);
+      --shadow-btn: 0 4px 0 #b88a5e, 0 6px 14px rgba(82, 42, 18, 0.18);
+      --font-display: 'Fredoka', 'Nunito', 'Hiragino Maru Gothic ProN', 'Quicksand', ui-rounded, system-ui, sans-serif;
+      --font-body: 'Nunito', 'Fredoka', ui-rounded, system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+      font-family: var(--font-body);
+      color: var(--brown);
+      background-color: #e9cfa8;
+      touch-action: pan-y;
+      scroll-behavior: smooth;
+    }
+
+    /* Full-height Interactive Game Viewport */
+    #game-viewport {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      min-height: 620px;
+      overflow: hidden;
+    }
+
+    /* Full-screen table background canvas inside game viewport */
+    #bg-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Floating sakura petals layer */
+    #petal-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Main App Grid */
+    #app {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      width: 100%;
+      height: 100%;
+      padding: 8px 16px 10px;
+      gap: 4px;
+    }
+
+    /* =========================================================================
+       TOP HUD: LOGO, LEVEL BANNER, TOOLBAR
+       ========================================================================= */
+    .top-hud {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: start;
+      gap: 10px;
+      z-index: 20;
+    }
+
+    /* Top-Left Kawaii Logo */
+    .logo-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      pointer-events: none;
+      transform: rotate(-2.5deg);
+      transform-origin: left top;
+      padding-left: 4px;
+    }
+
+    .logo-line-1 {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(18px, 2.2vw, 30px);
+      line-height: 1;
+      letter-spacing: 0.5px;
+      color: var(--rose);
+      -webkit-text-stroke: 5px var(--cream);
+      paint-order: stroke fill;
+      filter: drop-shadow(0 3px 0 #b83d60) drop-shadow(0 5px 8px rgba(82, 42, 18, 0.25));
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .logo-line-2 {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(20px, 2.6vw, 36px);
+      line-height: 1;
+      letter-spacing: 0.8px;
+      color: #f39c2b;
+      -webkit-text-stroke: 6px var(--cream);
+      paint-order: stroke fill;
+      filter: drop-shadow(0 3px 0 #b56510) drop-shadow(0 6px 10px rgba(82, 42, 18, 0.26));
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: -2px;
+    }
+
+    .logo-sparkle {
+      display: inline-block;
+      font-size: 0.65em;
+      animation: twinkle 2.4s ease-in-out infinite;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.9; }
+      50% { transform: scale(1.22) rotate(12deg); opacity: 1; }
+    }
+
+    /* Top-Center Level Banner */
+    .level-banner-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .level-banner {
+      background: linear-gradient(180deg, #fffdf8 0%, #f9ebd2 100%);
+      border: 3px solid #d9b077;
+      border-radius: 999px;
+      padding: 7px 22px 6px;
+      box-shadow: 0 4px 0 #c1955c, var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      min-width: 240px;
+    }
+
+    .level-banner:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 5px 0 #c1955c, 0 8px 20px rgba(82, 42, 18, 0.22);
+    }
+
+    .level-banner:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #c1955c, 0 3px 8px rgba(82, 42, 18, 0.18);
+    }
+
+    .level-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(13px, 1.35vw, 17px);
+      color: var(--brown);
+      white-space: nowrap;
+    }
+
+    .level-chevron {
+      font-size: 11px;
+      opacity: 0.7;
+      transition: transform 0.2s ease;
+    }
+
+    .level-banner.open .level-chevron {
+      transform: rotate(180deg);
+    }
+
+    .level-stars-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 1px;
+    }
+
+    .star-icons {
+      display: inline-flex;
+      gap: 2px;
+      font-size: 15px;
+      line-height: 1;
+    }
+
+    .star-filled { color: #f7b731; text-shadow: 0 1px 0 #b87709; }
+    .star-empty { color: #e2cfb0; }
+
+    .star-score-text {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--brown-soft);
+      margin-left: 3px;
+    }
+
+    /* Level Dropdown / Goals Drawer */
+    .level-drawer {
+      position: absolute;
+      top: calc(100% + 10px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      width: min(390px, 92vw);
+      background: var(--cream);
+      border: 3px solid var(--brown-border);
+      border-radius: 22px;
+      padding: 14px 16px;
+      box-shadow: 0 14px 32px rgba(70, 35, 14, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 40;
+    }
+
+    .level-drawer.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .drawer-section-title {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--brown-soft);
+      margin: 0 0 8px;
+    }
+
+    .goal-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .goal-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 10px;
+      background: #fff4e2;
+      color: var(--brown);
+    }
+
+    .goal-item.done {
+      background: #e7f6ea;
+      color: #2f6e3e;
+    }
+
+    .goal-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      background: #e8d5b8;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .goal-item.done .goal-check {
+      background: #55b56a;
+    }
+
+    .level-picker {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 5px;
+    }
+
+    .level-opt-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 2px solid #e3cba7;
+      background: #fffaf2;
+      border-radius: 12px;
+      padding: 7px 11px;
+      font-family: var(--font-body);
+      font-weight: 800;
+      font-size: 13px;
+      color: var(--brown);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .level-opt-btn:hover {
+      background: #ffefd4;
+      border-color: var(--gold);
+    }
+
+    .level-opt-btn.active {
+      background: linear-gradient(180deg, #ffe7b3 0%, #ffd582 100%);
+      border-color: var(--gold-deep);
+    }
+
+    /* Top-Right Toolbar */
+    .top-controls {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 12px;
+      border-radius: 14px;
+      border: 2.5px solid #c99d6e;
+      background: linear-gradient(180deg, #fffdf9 0%, #f6e4c7 100%);
+      color: var(--brown);
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #b88a5e, 0 5px 10px rgba(82, 42, 18, 0.15);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+
+    .tool-btn:hover {
+      filter: brightness(1.03);
+      transform: translateY(-1px);
+    }
+
+    .tool-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #b88a5e;
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .tool-btn.icon-only {
+      padding: 7px 10px;
+    }
+
+    .tool-btn.is-muted {
+      background: linear-gradient(180deg, #f3e4d0 0%, #e5cfb1 100%);
+      color: var(--brown-soft);
+      border-color: #bfa07e;
+    }
+
+    .tool-btn.active-toggle {
+      background: linear-gradient(180deg, #ffe7b3 0%, #ffd27a 100%);
+      border-color: var(--gold-deep);
+    }
+
+    .layers-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--rose);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .tool-btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       CENTER STAGE: BENTO CANVAS + RIGHT METER + FLOATING CONTROLS
+       ========================================================================= */
+    .stage-area {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    #bento-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: default;
+      touch-action: none;
+    }
+
+    /* Right Side HUD: Cuteness & Harmony Meter */
+    .right-hud {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    .tap-hint-badge {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 11px;
+      line-height: 1.2;
+      text-align: center;
+      color: var(--brown);
+      background: rgba(255, 249, 239, 0.88);
+      border: 2px solid #dfc098;
+      border-radius: 12px;
+      padding: 4px 8px;
+      box-shadow: 0 3px 8px rgba(82, 42, 18, 0.12);
+      max-width: 102px;
+    }
+
+    .meter-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .kawaii-star-wrap {
+      width: 58px;
+      height: 58px;
+      margin-bottom: -14px;
+      z-index: 2;
+      filter: drop-shadow(0 4px 6px rgba(186, 114, 15, 0.32));
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .kawaii-star-wrap.pop {
+      transform: scale(1.18) rotate(-6deg);
+    }
+
+    .meter-track {
+      width: 26px;
+      height: clamp(130px, 28vh, 230px);
+      background: rgba(255, 250, 240, 0.92);
+      border: 3.5px solid #d49a6a;
+      border-radius: 999px;
+      padding: 3px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      box-shadow: inset 0 2px 6px rgba(106, 61, 36, 0.16), 0 6px 14px rgba(82, 42, 18, 0.16);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      width: 100%;
+      height: 0%;
+      border-radius: 999px;
+      background: linear-gradient(0deg, #ff7ea6 0%, #ffb463 52%, #ffe45e 100%);
+      transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      box-shadow: 0 0 12px rgba(255, 196, 77, 0.7);
+    }
+
+    .meter-fill::after {
+      content: '';
+      position: absolute;
+      inset: 3px 4px auto 4px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    .meter-label {
+      margin-top: 4px;
+      text-align: center;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 12px;
+      line-height: 1.15;
+      color: var(--brown);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+      background: rgba(255, 249, 239, 0.82);
+      padding: 4px 8px;
+      border-radius: 10px;
+    }
+
+    .meter-percent {
+      font-size: 16px;
+      color: #c94e72;
+      display: block;
+      margin-top: 1px;
+    }
+
+    /* Floating Selected Item Control Pill */
+    .item-controls {
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 250, 241, 0.96);
+      border: 2.5px solid #d1a374;
+      border-radius: 999px;
+      padding: 5px 10px;
+      box-shadow: 0 8px 20px rgba(82, 42, 18, 0.22);
+      z-index: 18;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
+    .item-controls.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .ctrl-name {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 12.5px;
+      color: var(--brown);
+      padding: 0 6px 0 4px;
+      border-right: 1.5px solid #e4cca8;
+      margin-right: 2px;
+      white-space: nowrap;
+    }
+
+    .ctrl-btn {
+      border: 1.5px solid #dfb98c;
+      background: #fff7ea;
+      color: var(--brown);
+      border-radius: 10px;
+      padding: 4px 7px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.1s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 28px;
+    }
+
+    .ctrl-btn:hover {
+      background: #ffe8c2;
+      transform: translateY(-1px);
+    }
+
+    .ctrl-btn.danger {
+      background: #ffe7ec;
+      border-color: #f0a1b5;
+      color: #c23359;
+    }
+
+    .ctrl-btn.danger:hover {
+      background: #ffd3de;
+    }
+
+    .ctrl-btn.is-locked {
+      background: linear-gradient(180deg, #ffe6a8 0%, #f5c358 100%);
+      border-color: #c98614;
+      color: #6a3d24;
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.36;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Floating Layers & Lock Panel (Left of Stage) */
+    .layers-panel {
+      position: absolute;
+      left: 8px;
+      top: 50%;
+      transform: translateY(-50%) translateX(-14px);
+      width: min(268px, 84vw);
+      max-height: min(440px, 78%);
+      background: rgba(255, 250, 241, 0.96);
+      border: 3px solid #cfa374;
+      border-radius: 22px;
+      box-shadow: 0 12px 28px rgba(70, 35, 14, 0.26);
+      display: flex;
+      flex-direction: column;
+      z-index: 22;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      overflow: hidden;
+    }
+
+    .layers-panel.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(-50%) translateX(0);
+    }
+
+    .layers-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px 8px;
+      border-bottom: 2px solid #ecd6b6;
+      background: linear-gradient(180deg, #fffdf8 0%, #faebd3 100%);
+    }
+
+    .layers-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--brown);
+      margin: 0;
+    }
+
+    .layers-close {
+      border: none;
+      background: #f2dfc0;
+      color: var(--brown);
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .layers-toolbar {
+      display: flex;
+      gap: 5px;
+      padding: 7px 10px;
+      border-bottom: 1.5px solid #f0dec2;
+      background: #fff9ef;
+    }
+
+    .layers-mini-btn {
+      flex: 1;
+      border: 1.5px solid #d9b485;
+      background: #fffdf8;
+      color: var(--brown);
+      border-radius: 10px;
+      padding: 4px 6px;
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .layers-mini-btn:hover {
+      background: #ffefd4;
+    }
+
+    .layers-list {
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-height: 90px;
+      scrollbar-width: thin;
+      scrollbar-color: #d4ad80 transparent;
+    }
+
+    .layers-empty {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--brown-soft);
+      padding: 20px 10px;
+      opacity: 0.8;
+    }
+
+    .layer-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 6px;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      background: #fffdf8;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .layer-row:hover {
+      background: #fff3dd;
+    }
+
+    .layer-row.selected {
+      background: #ffefc7;
+      border-color: #e89e2e;
+    }
+
+    .layer-row.locked {
+      background: #f7efe2;
+    }
+
+    .layer-thumb {
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .layer-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .layer-name {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--brown);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .layer-tier {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--brown-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .layer-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .layer-act-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      border: 1.5px solid #e2c59c;
+      background: #fff8ec;
+      color: var(--brown);
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .layer-act-btn:hover { background: #ffe4b5; }
+    .layer-act-btn.locked-on { background: #ffd97d; border-color: #cc8b18; }
+    .layer-act-btn.del { color: #c23359; border-color: #f0b3c2; background: #fff0f4; }
+    .layer-act-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* Armed Ingredient Stamp Banner */
+    .armed-pill {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(106, 61, 36, 0.9);
+      color: #fff9ef;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 5px 14px;
+      border-radius: 999px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      z-index: 16;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+    }
+
+    .armed-pill.visible {
+      display: inline-flex;
+    }
+
+    .armed-cancel {
+      background: rgba(255, 255, 255, 0.22);
+      border: none;
+      color: #fff;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Combo Floating Toast Container */
+    .combo-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 25;
+      overflow: hidden;
+    }
+
+    .combo-toast {
+      position: absolute;
+      left: 50%;
+      top: 42%;
+      transform: translate(-50%, 0);
+      background: linear-gradient(180deg, #fffdf7 0%, #ffeec9 100%);
+      border: 2.5px solid #f0a83a;
+      color: #8a3f1b;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 15px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      box-shadow: 0 6px 16px rgba(130, 62, 16, 0.24);
+      white-space: nowrap;
+      animation: floatUpFade 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes floatUpFade {
+      0% { opacity: 0; transform: translate(-50%, 16px) scale(0.8); }
+      18% { opacity: 1; transform: translate(-50%, -8px) scale(1.06); }
+      75% { opacity: 1; transform: translate(-50%, -36px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -58px) scale(0.95); }
+    }
+
+    /* =========================================================================
+       BOTTOM INGREDIENT DOCK & SERVE BENTO CTA
+       ========================================================================= */
+    .bottom-area {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: end;
+      gap: 12px;
+      z-index: 20;
+    }
+
+    .dock-shell {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    /* Folder-style Category Tabs */
+    .dock-tabs {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      padding-left: 14px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .dock-tabs::-webkit-scrollbar { display: none; }
+
+    .dock-tab {
+      border: 2.5px solid #cfa374;
+      border-bottom: none;
+      background: linear-gradient(180deg, #f3dfc1 0%, #e7cca4 100%);
+      color: var(--brown-soft);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(11.5px, 1.05vw, 13.5px);
+      padding: 6px 13px 5px;
+      border-radius: 14px 14px 0 0;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+      position: relative;
+      top: 2px;
+    }
+
+    .dock-tab:hover {
+      background: linear-gradient(180deg, #faebd3 0%, #f1d9b4 100%);
+      color: var(--brown);
+    }
+
+    .dock-tab.active {
+      background: var(--cream);
+      color: var(--brown);
+      padding-top: 8px;
+      z-index: 2;
+      box-shadow: 0 -3px 8px rgba(82, 42, 18, 0.08);
+    }
+
+    /* Tray Body */
+    .dock-tray {
+      background: linear-gradient(180deg, #fffaf0 0%, #f8ebd5 100%);
+      border: 3px solid #cfa374;
+      border-radius: 20px;
+      padding: 8px 10px;
+      box-shadow: 0 6px 0 #b88a5e, 0 10px 24px rgba(82, 42, 18, 0.22);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .drag-badge {
+      flex-shrink: 0;
+      width: 64px;
+      height: 76px;
+      border-radius: 14px;
+      background: #f3e0c2;
+      border: 2px dashed #cba072;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 11.5px;
+      line-height: 1.2;
+      color: var(--brown-soft);
+      padding: 4px;
+    }
+
+    .ingredient-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 4px 4px;
+      flex: 1;
+      min-width: 0;
+      scrollbar-width: thin;
+      scrollbar-color: #d4ad80 transparent;
+    }
+
+    .ing-tile {
+      flex-shrink: 0;
+      width: 82px;
+      height: 82px;
+      border-radius: 16px;
+      border: 2px solid transparent;
+      background: rgba(255, 255, 255, 0.65);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 4px 4px;
+      cursor: grab;
+      transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      touch-action: none;
+    }
+
+    .ing-tile:hover {
+      background: #ffffff;
+      border-color: #e6ba84;
+      transform: translateY(-3px);
+      box-shadow: 0 5px 12px rgba(106, 61, 36, 0.14);
+    }
+
+    .ing-tile.armed {
+      background: #fff3d6;
+      border-color: #f09c24;
+      box-shadow: 0 0 0 3px rgba(245, 185, 66, 0.35);
+      transform: translateY(-2px);
+    }
+
+    .ing-tile img {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+      pointer-events: none;
+      filter: drop-shadow(0 2px 3px rgba(82, 42, 18, 0.18));
+    }
+
+    .ing-tile span {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--brown);
+      text-align: center;
+      line-height: 1.1;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Prominent Glossy SERVE BENTO CTA */
+    .serve-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-bottom: 4px;
+    }
+
+    .serve-btn {
+      position: relative;
+      border: 3.5px solid #fff8e8;
+      border-radius: 22px;
+      padding: 18px 26px;
+      background: linear-gradient(180deg, #ffd15c 0%, #f59e24 55%, #e37e14 100%);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(16px, 1.7vw, 22px);
+      letter-spacing: 0.8px;
+      text-shadow: 0 2px 0 #b85c08;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #b8620b, 0 10px 22px rgba(160, 82, 10, 0.38);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .serve-btn::before {
+      content: '';
+      position: absolute;
+      inset: 4px 10px auto 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.42);
+      pointer-events: none;
+    }
+
+    .serve-btn:hover {
+      filter: brightness(1.05);
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 8px 0 #b8620b, 0 14px 26px rgba(160, 82, 10, 0.44);
+    }
+
+    .serve-btn:active {
+      transform: translateY(3px) scale(0.99);
+      box-shadow: 0 2px 0 #b8620b;
+    }
+
+    /* =========================================================================
+       DRAG GHOST & TWEEZERS OVERLAY
+       ========================================================================= */
+    #drag-ghost {
+      position: fixed;
+      left: 0;
+      top: 0;
+      pointer-events: none;
+      z-index: 60;
+      display: none;
+      transform: translate(-50%, -50%);
+      filter: drop-shadow(0 12px 16px rgba(62, 28, 10, 0.3));
+    }
+
+    #drag-ghost img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    #tweezers-overlay {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 110px;
+      height: 110px;
+      pointer-events: none;
+      z-index: 61;
+      display: none;
+      transform: translate(-10%, -82%);
+      filter: drop-shadow(0 6px 8px rgba(62, 28, 10, 0.25));
+    }
+
+    /* =========================================================================
+       SERVE BENTO SHOWCASE MODAL
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(58, 30, 14, 0.56);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 80;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .showcase-card {
+      background: linear-gradient(180deg, #fffdf8 0%, #faebd3 100%);
+      border: 4px solid #d7a66e;
+      border-radius: 28px;
+      width: min(680px, 96vw);
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 22px 24px;
+      box-shadow: 0 20px 50px rgba(45, 20, 8, 0.42);
+      transform: scale(0.92) translateY(14px);
+      transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .modal-backdrop.open .showcase-card {
+      transform: scale(1) translateY(0);
+    }
+
+    .showcase-header {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .ribbon-banner {
+      display: inline-block;
+      background: linear-gradient(180deg, #fffdf6 0%, #fce8be 100%);
+      border: 3px solid #d49654;
+      border-radius: 999px;
+      padding: 6px 24px;
+      box-shadow: 0 4px 0 #b87b3b, 0 8px 18px rgba(82, 42, 18, 0.18);
+      margin-bottom: 4px;
+    }
+
+    .showcase-title {
+      font-family: var(--font-display);
+      font-size: clamp(19px, 2.4vw, 26px);
+      font-weight: 700;
+      color: var(--brown);
+      margin: 0;
+      letter-spacing: 0.5px;
+    }
+
+    .showcase-sub {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--brown-soft);
+      margin: 4px 0 0;
+    }
+
+    .showcase-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .snapshot-frame {
+      background: #fff;
+      border: 4px solid #e7c99e;
+      border-radius: 20px;
+      padding: 8px;
+      box-shadow: 0 8px 18px rgba(82, 42, 18, 0.14);
+    }
+
+    .snapshot-frame img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 13px;
+    }
+
+    .score-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .big-stars {
+      font-size: 28px;
+      letter-spacing: 3px;
+      text-align: center;
+    }
+
+    .big-pct {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--brown);
+      text-align: center;
+      margin-top: -6px;
+    }
+
+    .bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--brown);
+    }
+
+    .bar-bg {
+      height: 10px;
+      border-radius: 999px;
+      background: #ead5b7;
+      overflow: hidden;
+    }
+
+    .bar-val {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff87ab 0%, #f5b942 100%);
+      transition: width 0.5s ease;
+    }
+
+    .chef-note {
+      background: #fff7e6;
+      border: 2px dashed #dfb37c;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--brown);
+    }
+
+    .showcase-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .modal-btn {
+      border-radius: 16px;
+      padding: 11px 18px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      border: 2.5px solid #c99d6e;
+      background: linear-gradient(180deg, #fffdf9 0%, #f5e2c4 100%);
+      color: var(--brown);
+      box-shadow: 0 4px 0 #b88a5e;
+      transition: transform 0.12s ease;
+    }
+
+    .modal-btn:hover { transform: translateY(-1px); }
+    .modal-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #b88a5e; }
+
+    .modal-btn.primary {
+      background: linear-gradient(180deg, #ffd15c 0%, #f29820 100%);
+      border-color: #fff6e0;
+      color: #fff;
+      text-shadow: 0 1.5px 0 #b85c08;
+      box-shadow: 0 4px 0 #b8620b;
+    }
+
+    /* Cozy rose accent button for Save to Photos/Share */
+    .modal-btn.share {
+      background: linear-gradient(180deg, #ff99b8 0%, #e35d81 100%);
+      border-color: #fff6f8;
+      color: #fff;
+      text-shadow: 0 1.5px 0 #a33353;
+      box-shadow: 0 4px 0 #a33353;
+    }
+
+    .modal-btn.with-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .modal-btn svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+
+    .modal-btn.is-disabled {
+      opacity: 0.55;
+    }
+
+    /* Confetti Canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    /* Status Toast */
+    .status-toast {
+      position: fixed;
+      top: 76px;
+      right: 18px;
+      background: rgba(106, 61, 36, 0.94);
+      color: #fff9ef;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 14px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+      z-index: 95;
+      opacity: 0;
+      transform: translateY(-8px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .status-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Live DOM Bento Preview Fallback (works even on file://) */
+    .dom-bento-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 13px;
+      overflow: hidden;
+      background: #e9c79c;
+    }
+
+    .dom-bento-stage .dom-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .dom-bento-box-wrap {
+      position: absolute;
+      left: 11%;
+      top: 9%;
+      width: 78%;
+      height: 82%;
+    }
+
+    .dom-bento-box-clip {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .dom-bento-box-clip img {
+      position: absolute;
+      max-width: none;
+      pointer-events: none;
+    }
+
+    .dom-bento-items {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .dom-bento-item {
+      position: absolute;
+      transform-origin: center center;
+      filter: drop-shadow(0 3px 4px rgba(55, 22, 8, 0.25));
+      pointer-events: none;
+    }
+
+    /* Photo Postcard Studio Modal */
+    .postcard-card {
+      width: min(760px, 96vw);
+    }
+
+    .postcard-preview-wrap {
+      background: #fff;
+      border: 4px solid #e7c99e;
+      border-radius: 20px;
+      padding: 10px;
+      box-shadow: 0 8px 20px rgba(82, 42, 18, 0.16);
+      margin-bottom: 14px;
+    }
+
+    .postcard-preview-wrap canvas,
+    .postcard-preview-wrap img.postcard-canvas-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 12px;
+      /* Enable long-press "Save to Photos" on mobile Safari/Chrome */
+      -webkit-touch-callout: default;
+      user-select: auto;
+      -webkit-user-select: auto;
+      pointer-events: auto;
+    }
+
+    .dom-postcard {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #e9c79c;
+    }
+
+    .dom-postcard.framed {
+      border: 10px solid #fff9ef;
+      box-shadow: inset 0 0 0 3px #d7a66e;
+    }
+
+    .dom-postcard-top {
+      position: absolute;
+      top: 4%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 4;
+      text-align: center;
+      background: linear-gradient(180deg, #fffdf6 0%, #fce8be 100%);
+      border: 3px solid #d49654;
+      border-radius: 999px;
+      padding: 5px 22px;
+      box-shadow: 0 4px 12px rgba(70, 35, 14, 0.22);
+      white-space: nowrap;
+    }
+
+    .dom-postcard-top strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: clamp(12px, 1.8vw, 18px);
+      color: var(--brown);
+    }
+
+    .dom-postcard-top span {
+      font-size: clamp(10px, 1.2vw, 13px);
+      font-weight: 800;
+      color: #c94e72;
+    }
+
+    .dom-postcard-bottom {
+      position: absolute;
+      bottom: 4%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 4;
+      background: rgba(255, 250, 240, 0.94);
+      border: 2.5px solid #cfa374;
+      border-radius: 999px;
+      padding: 5px 18px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(11px, 1.4vw, 15px);
+      color: var(--brown);
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(70, 35, 14, 0.18);
+    }
+
+    .postcard-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      background: #fff7e8;
+      border: 2px solid #e6cba1;
+      border-radius: 16px;
+      padding: 10px 12px;
+    }
+
+    .postcard-input {
+      flex: 1;
+      min-width: 190px;
+      border: 2px solid #d9b485;
+      border-radius: 12px;
+      padding: 7px 12px;
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--brown);
+      background: #fffdf9;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .postcard-input:focus {
+      border-color: var(--gold-deep);
+    }
+
+    .frame-toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--brown);
+      cursor: pointer;
+    }
+
+    .postcard-file-note {
+      display: none;
+      background: #fff3d6;
+      border: 2px dashed #dfa244;
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #7c4814;
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
+    .postcard-file-note.visible {
+      display: block;
+    }
+
+    /* =========================================================================
+       MASTER CONCEPT SHOWCASE SECTION (BELOW GAME VIEWPORT)
+       ========================================================================= */
+    .concept-section {
+      position: relative;
+      z-index: 3;
+      background: linear-gradient(180deg, #e7c79d 0%, #f4dfc0 14%, #faebd3 100%);
+      border-top: 4px solid #c99a64;
+      padding: 36px 20px 56px;
+    }
+
+    .concept-container {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .concept-header {
+      text-align: center;
+    }
+
+    .concept-ribbon {
+      display: inline-block;
+      background: linear-gradient(180deg, #fffdf6 0%, #fce8be 100%);
+      border: 3px solid #d49654;
+      border-radius: 999px;
+      padding: 8px 28px;
+      box-shadow: 0 5px 0 #b87b3b, 0 10px 22px rgba(82, 42, 18, 0.16);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(18px, 2.4vw, 28px);
+      color: var(--brown);
+      margin-bottom: 8px;
+    }
+
+    .concept-sub {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--brown-soft);
+    }
+
+    .concept-poster-frame {
+      width: 100%;
+      background: #fffdf8;
+      border: 5px solid #d6a56e;
+      border-radius: 26px;
+      padding: 12px;
+      box-shadow: 0 16px 36px rgba(72, 36, 14, 0.22);
+    }
+
+    .concept-poster-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 18px;
+    }
+
+    .concept-fallback-card {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 44px 24px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #fff8eb 0%, #fbe7c6 100%);
+      border: 3px dashed #d6a56e;
+      color: var(--brown);
+    }
+
+    .concept-fallback-card.visible {
+      display: flex;
+    }
+
+    .plating-guide-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+    }
+
+    .plating-card {
+      background: #fffdf8;
+      border: 2.5px solid #dfc094;
+      border-radius: 18px;
+      padding: 12px 14px;
+      box-shadow: 0 5px 14px rgba(82, 42, 18, 0.1);
+    }
+
+    .plating-card h4 {
+      margin: 0 0 5px;
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--rose);
+    }
+
+    .plating-card p {
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--brown);
+    }
+
+    /* Clean Print CSS for Postcard PDF Export */
+    @media print {
+      body * { visibility: hidden !important; }
+      #postcard-print-area, #postcard-print-area * { visibility: visible !important; }
+      #postcard-print-area {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+    }
+
+    /* =========================================================================
+       RESPONSIVE BREAKPOINTS
+       ========================================================================= */
+    @media (max-width: 960px) {
+      .top-hud {
+        grid-template-columns: auto 1fr auto;
+      }
+      .logo-line-1 { font-size: 16px; -webkit-text-stroke: 4px var(--cream); }
+      .logo-line-2 { font-size: 19px; -webkit-text-stroke: 4.5px var(--cream); }
+      .tool-btn span.btn-label { display: none; }
+      .drag-badge { display: none; }
+      .serve-btn { padding: 14px 16px; font-size: 15px; }
+      .showcase-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      #app { padding: 6px 8px 8px; }
+      .top-hud { grid-template-columns: 1fr auto; }
+      .logo-wrap { display: none; }
+      .right-hud { right: 2px; transform: translateY(-50%) scale(0.84); transform-origin: right center; }
+      .bottom-area { grid-template-columns: 1fr; gap: 6px; }
+      .serve-wrap { width: 100%; }
+      .serve-btn { width: 100%; padding: 11px 16px; }
+      .ing-tile { width: 70px; height: 72px; }
+      .ing-tile img { width: 42px; height: 42px; }
+      .postcard-card .showcase-actions .modal-btn {
+        flex: 1 1 auto;
+        font-size: 13.5px;
+        padding: 10px 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Floating Drag Ghost & Culinary Tweezers -->
+  <div id="drag-ghost"><img id="drag-ghost-img" alt="" /></div>
+  <svg id="tweezers-overlay" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M12 106 L74 36 C82 27 94 20 108 16" stroke="#5b6470" stroke-width="6" stroke-linecap="round"/>
+    <path d="M12 106 L74 36 C82 27 94 20 108 16" stroke="#d5dde6" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M17 109 L84 48 C93 39 101 29 111 21" stroke="#4c5560" stroke-width="6" stroke-linecap="round"/>
+    <path d="M17 109 L84 48 C93 39 101 29 111 21" stroke="#eef3f8" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="108" cy="18" r="5" fill="#9aa5b1"/>
+  </svg>
+
+  <!-- 100vh Interactive Game Viewport -->
+  <section id="game-viewport">
+    <!-- Background Table & Floating Sakura Petals -->
+    <canvas id="bg-canvas"></canvas>
+    <canvas id="petal-canvas"></canvas>
+
+    <!-- Main App Shell -->
+    <div id="app">
+      <!-- TOP HUD -->
+      <header class="top-hud">
+        <!-- Top-Left Logo -->
+        <div class="logo-wrap" aria-label="Bento Chef: Decorate!">
+          <div class="logo-line-1">
+            <span>BENTO CHEF:</span>
+            <span class="logo-sparkle">✦</span>
+          </div>
+          <div class="logo-line-2">
+            <span class="logo-sparkle">★</span>
+            <span>DECORATE!</span>
+            <span style="color:#ff6b93; -webkit-text-stroke: 4px #fff9ef;">♥</span>
+          </div>
+        </div>
+
+        <!-- Top-Center Level Banner -->
+        <div class="level-banner-wrap">
+          <button id="level-banner-btn" class="level-banner" type="button" title="Switch level or view goals">
+            <div class="level-title-row">
+              <span id="level-title-text">Level 4: Animal &amp; Flower Feast</span>
+              <span class="level-chevron">▼</span>
+            </div>
+            <div class="level-stars-row">
+              <span id="banner-stars" class="star-icons"></span>
+              <span id="banner-star-num" class="star-score-text">0.0/5</span>
+            </div>
+          </button>
+
+          <!-- Level & Goals Drawer -->
+          <div id="level-drawer" class="level-drawer" role="dialog" aria-label="Level goals and selector">
+            <h4 class="drawer-section-title">Current Level Goals</h4>
+            <ul id="goal-list" class="goal-list"></ul>
+            <h4 class="drawer-section-title">Choose a Bento Level</h4>
+            <div id="level-picker" class="level-picker"></div>
+          </div>
+        </div>
+
+        <!-- Top-Right Controls -->
+        <div class="top-controls">
+          <button id="btn-undo" class="tool-btn" type="button" title="Undo (Ctrl+Z)" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+            <span class="btn-label">Undo</span>
+          </button>
+          <button id="btn-reset" class="tool-btn" type="button" title="Reset Bento Box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            <span class="btn-label">Reset</span>
+          </button>
+          <button id="btn-layers" class="tool-btn" type="button" title="Layers & Lock Panel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
+            <span class="btn-label">Layers</span>
+            <span id="layers-count" class="layers-badge">0</span>
+          </button>
+          <button id="btn-photo" class="tool-btn icon-only" type="button" title="Photo Postcard Studio">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+          </button>
+          <button id="btn-sound" class="tool-btn icon-only is-muted" type="button" title="Sound: Muted (Click to Unmute)">
+            <svg id="icon-sound-on" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            <svg id="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+          </button>
+          <button id="btn-scroll-concept" class="tool-btn" type="button" title="Scroll to Master Concept Showcase">
+            <span class="btn-label">Concept ↓</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- CENTER STAGE -->
+      <main class="stage-area" id="stage-area">
+        <canvas id="bento-canvas"></canvas>
+
+        <!-- Floating Layers & Lock Panel -->
+        <aside id="layers-panel" class="layers-panel" aria-label="Layers and Lock Panel">
+          <div class="layers-header">
+            <h4 class="layers-title">Layers &amp; Lock</h4>
+            <button id="layers-close" class="layers-close" type="button" title="Close Layers">✕</button>
+          </div>
+          <div class="layers-toolbar">
+            <button id="btn-auto-layer" class="layers-mini-btn" type="button" title="Reset to natural Base → Finishing order">Auto-Layer</button>
+            <button id="btn-lock-all" class="layers-mini-btn" type="button">Lock All</button>
+            <button id="btn-unlock-all" class="layers-mini-btn" type="button">Unlock All</button>
+          </div>
+          <div id="layers-list" class="layers-list"></div>
+        </aside>
+
+        <!-- Floating Selected Item Controls -->
+        <div id="item-controls" class="item-controls" role="toolbar" aria-label="Selected item controls">
+          <span id="ctrl-item-name" class="ctrl-name">Item</span>
+          <button class="ctrl-btn" data-act="rotL" title="Rotate -15° (R)">↺</button>
+          <button class="ctrl-btn" data-act="rotR" title="Rotate +15° (E)">↻</button>
+          <button class="ctrl-btn" data-act="scaleDown" title="Smaller (-)">−</button>
+          <button class="ctrl-btn" data-act="scaleUp" title="Larger (+)">+</button>
+          <button class="ctrl-btn" data-act="flip" title="Flip Horizontal">⇄</button>
+          <button class="ctrl-btn" data-act="dup" title="Duplicate">⧉</button>
+          <button class="ctrl-btn" data-act="toBack" title="Send to Back">⤓</button>
+          <button class="ctrl-btn" data-act="layerDown" title="Send Backward">↓</button>
+          <button class="ctrl-btn" data-act="layerUp" title="Bring Forward">↑</button>
+          <button class="ctrl-btn" data-act="toFront" title="Bring to Front">⤒</button>
+          <button id="ctrl-lock-btn" class="ctrl-btn" data-act="lock" title="Lock / Unlock (L)">🔓</button>
+          <button class="ctrl-btn danger" data-act="del" title="Remove (Del)">✕</button>
+        </div>
+
+        <!-- Tap-to-Stamp Armed Indicator -->
+        <div id="armed-pill" class="armed-pill">
+          <span id="armed-text">Tap inside the bento box to place!</span>
+          <button id="armed-cancel" class="armed-cancel" type="button">Done</button>
+        </div>
+
+        <!-- Combo Floating Toasts -->
+        <div id="combo-layer" class="combo-layer"></div>
+
+        <!-- Right Side Cuteness & Harmony Meter -->
+        <aside class="right-hud" aria-label="Cuteness and Harmony Meter">
+          <div class="tap-hint-badge">TAP / DROP<br/>TO DECORATE</div>
+          <div class="meter-column">
+            <div id="kawaii-star-wrap" class="kawaii-star-wrap">
+              <!-- Dynamic Kawaii Smiling Star SVG -->
+              <svg id="kawaii-star-svg" viewBox="0 0 80 80" width="58" height="58">
+                <defs>
+                  <linearGradient id="starGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#fff49c"/>
+                    <stop offset="55%" stop-color="#ffd24c"/>
+                    <stop offset="100%" stop-color="#f79f24"/>
+                  </linearGradient>
+                </defs>
+                <path d="M40 6 L49.5 26.5 L72 29.5 L55.5 45 L59.5 67.5 L40 56.5 L20.5 67.5 L24.5 45 L8 29.5 L30.5 26.5 Z"
+                      fill="url(#starGrad)" stroke="#c47514" stroke-width="3.5" stroke-linejoin="round"/>
+                <!-- Rosy cheeks -->
+                <ellipse cx="28.5" cy="45.5" rx="4.2" ry="2.5" fill="#ff89a6" opacity="0.75"/>
+                <ellipse cx="51.5" cy="45.5" rx="4.2" ry="2.5" fill="#ff89a6" opacity="0.75"/>
+                <!-- Dynamic Face Group -->
+                <g id="star-face-curious">
+                  <circle cx="33" cy="40" r="2.7" fill="#5e3218"/>
+                  <circle cx="47" cy="40" r="2.7" fill="#5e3218"/>
+                  <circle cx="32.2" cy="39" r="0.9" fill="#fff"/>
+                  <circle cx="46.2" cy="39" r="0.9" fill="#fff"/>
+                  <path d="M37 46 Q40 47.5 43 46" stroke="#5e3218" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+                </g>
+                <g id="star-face-happy" style="display:none">
+                  <path d="M30 40 Q33 36.5 36 40" stroke="#5e3218" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                  <path d="M44 40 Q47 36.5 50 40" stroke="#5e3218" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                  <path d="M35.5 45 Q40 50.5 44.5 45" stroke="#5e3218" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                </g>
+                <g id="star-face-thrilled" style="display:none">
+                  <path d="M32 36 L33.4 39.2 L36.8 39.6 L34.2 41.8 L35 45 L32 43.2 L29 45 L29.8 41.8 L27.2 39.6 L30.6 39.2 Z" fill="#5e3218"/>
+                  <path d="M48 36 L49.4 39.2 L52.8 39.6 L50.2 41.8 L51 45 L48 43.2 L45 45 L45.8 41.8 L43.2 39.6 L46.6 39.2 Z" fill="#5e3218"/>
+                  <path d="M35 46 Q40 53 45 46 Z" fill="#e35d81" stroke="#5e3218" stroke-width="2" stroke-linejoin="round"/>
+                </g>
+              </svg>
+            </div>
+            <div class="meter-track">
+              <div id="meter-fill" class="meter-fill"></div>
+            </div>
+            <div class="meter-label">
+              Cuteness &amp;<br/>Harmony
+              <span id="meter-percent" class="meter-percent">0%</span>
+            </div>
+          </div>
+        </aside>
+      </main>
+
+      <!-- BOTTOM INGREDIENT DOCK & SERVE CTA -->
+      <footer class="bottom-area">
+        <div class="dock-shell">
+          <div id="dock-tabs" class="dock-tabs" role="tablist"></div>
+          <div class="dock-tray">
+            <div class="drag-badge">Drag or<br/>Tap to<br/>Place</div>
+            <div id="ingredient-strip" class="ingredient-strip"></div>
+          </div>
+        </div>
+        <div class="serve-wrap">
+          <button id="btn-serve" class="serve-btn" type="button">SERVE BENTO</button>
+        </div>
+      </footer>
+    </div>
+  </section>
+
+  <!-- MASTER CONCEPT SHOWCASE SECTION (BELOW GAME VIEWPORT) -->
+  <section id="concept-showcase" class="concept-section" aria-label="Master Concept Showcase">
+    <div class="concept-container">
+      <div class="concept-header">
+        <div class="concept-ribbon">Master Concept: Blossom &amp; Animal Feast</div>
+        <p class="concept-sub">Use this master plating concept as cozy inspiration for your own 5-compartment bento masterpiece!</p>
+      </div>
+
+      <div class="concept-poster-frame">
+        <img id="concept-poster-img" class="concept-poster-img" alt="Master Concept: Blossom & Animal Feast" />
+        <div id="concept-fallback-card" class="concept-fallback-card">
+          <div style="font-size:38px;margin-bottom:8px;">🍱🌸🐼</div>
+          <strong style="font-family:var(--font-display);font-size:20px;margin-bottom:6px;">Master Concept: Blossom &amp; Animal Feast</strong>
+          <p style="margin:0;max-width:460px;font-size:13.5px;font-weight:700;color:var(--brown-soft);">
+            Place <code>Bento Concept 04.jpeg</code> next to this HTML file (or in <code>./assets/</code>) to display the full concept poster here. Follow the 5-compartment plating guide below!
+          </p>
+        </div>
+      </div>
+
+      <div class="plating-guide-grid">
+        <div class="plating-card">
+          <h4>Top-Left Compartment</h4>
+          <p>Panda &amp; Sakura Rice Balls, Nori Onigiri, and bright Carrot Flowers nestled on crisp lettuce.</p>
+        </div>
+        <div class="plating-card">
+          <h4>Top-Right Compartment</h4>
+          <p>Tamagoyaki Flower petals arranged around a Tomato Half center, framed by fresh Edamame Pods.</p>
+        </div>
+        <div class="plating-card">
+          <h4>Center Oval</h4>
+          <p>Creamy Potato Salad in a Pink Cup paired with vibrant Seaweed Salad in a Yellow Cup.</p>
+        </div>
+        <div class="plating-card">
+          <h4>Bottom-Left Compartment</h4>
+          <p>Mayo-drizzled Teriyaki Chicken, crispy golden Karaage, and fresh green Broccoli florets.</p>
+        </div>
+        <div class="plating-card">
+          <h4>Bottom-Right Compartment</h4>
+          <p>Grilled Salmon, Sushi Rolls, Cucumber Fan, cute Octopus Sausages, Kamaboko, and Strawberry Half.</p>
+        </div>
+      </div>
+
+      <button id="btn-back-to-top" class="modal-btn primary" type="button">Back to Bento Kitchen ↑</button>
+    </div>
+  </section>
+
+  <!-- SERVE BENTO SHOWCASE MODAL -->
+  <div id="showcase-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Bento Showcase">
+    <div class="showcase-card">
+      <div class="showcase-header">
+        <div class="ribbon-banner">
+          <h2 class="showcase-title">BENTO CREATION COMPLETE!</h2>
+        </div>
+        <p id="showcase-level-name" class="showcase-sub">Level 4: Animal &amp; Flower Feast</p>
+      </div>
+      <div class="showcase-grid">
+        <div class="snapshot-frame" id="showcase-snapshot-frame">
+          <img id="showcase-img" alt="Your finished bento box" />
+        </div>
+        <div class="score-panel">
+          <div id="showcase-stars" class="big-stars"></div>
+          <div id="showcase-pct" class="big-pct">94% Cuteness &amp; Harmony</div>
+
+          <div class="bar-row">
+            <div class="bar-meta"><span>Goshiki Color Harmony</span><span id="bar-color-txt">0%</span></div>
+            <div class="bar-bg"><div id="bar-color" class="bar-val" style="width:0%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-meta"><span>Compartment Balance</span><span id="bar-comp-txt">0%</span></div>
+            <div class="bar-bg"><div id="bar-comp" class="bar-val" style="width:0%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-meta"><span>Craft &amp; Kawaii Combos</span><span id="bar-craft-txt">0%</span></div>
+            <div class="bar-bg"><div id="bar-craft" class="bar-val" style="width:0%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-meta"><span>Level Theme Match</span><span id="bar-theme-txt">0%</span></div>
+            <div class="bar-bg"><div id="bar-theme" class="bar-val" style="width:0%"></div></div>
+          </div>
+
+          <div id="chef-note" class="chef-note"></div>
+        </div>
+      </div>
+      <div class="showcase-actions">
+        <button id="modal-download" class="modal-btn" type="button">Save Photo Postcard</button>
+        <button id="modal-keep" class="modal-btn" type="button">Keep Decorating</button>
+        <button id="modal-next" class="modal-btn primary" type="button">Next Level →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHOTO POSTCARD STUDIO MODAL -->
+  <div id="postcard-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Photo Postcard Studio">
+    <div class="showcase-card postcard-card">
+      <div class="showcase-header">
+        <div class="ribbon-banner">
+          <h2 class="showcase-title">Photo Postcard Studio</h2>
+        </div>
+        <p class="showcase-sub">Customize your keepsake bento postcard and save or share it!</p>
+      </div>
+
+      <div class="postcard-controls">
+        <input id="postcard-caption-input" class="postcard-input" type="text" maxlength="60" value="Blossom & Animal Feast" placeholder="Enter your bento caption..." />
+        <label class="frame-toggle-label">
+          <input id="postcard-frame-toggle" type="checkbox" checked />
+          Decorative Frame
+        </label>
+      </div>
+
+      <div id="postcard-file-note" class="postcard-file-note">
+        Running locally via <code>file://</code> — browser security restricts direct canvas PNG export for local images. Your live postcard is rendered below! Use <strong>Print / Save as PDF</strong> now, or host on GitHub Pages / a local server for 1-click Photo saving &amp; PNG download.
+      </div>
+
+      <div class="postcard-preview-wrap" id="postcard-print-area">
+        <div id="postcard-preview-host"></div>
+      </div>
+
+      <div class="showcase-actions">
+        <button id="postcard-share-btn" class="modal-btn share with-icon" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          <span>Save to Photos/Share</span>
+        </button>
+        <button id="postcard-download-btn" class="modal-btn primary with-icon" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Download PNG</span>
+        </button>
+        <button id="postcard-print-btn" class="modal-btn" type="button" style="display:none">Print / Save as PDF</button>
+        <button id="postcard-close-btn" class="modal-btn" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Toast -->
+  <div id="status-toast" class="status-toast"></div>
+
+  <script>
+    /* =========================================================================
+       1. EXACT 36-ASSET MANIFEST & METADATA
+       ========================================================================= */
+    const CATEGORIES = [
+      { id: 'base',    label: 'Bases & Cups',   layer: 1 },
+      { id: 'rice',    label: 'Rice & Onigiri', layer: 2 },
+      { id: 'main',    label: 'Mains',          layer: 3 },
+      { id: 'side',    label: 'Sides',          layer: 3 },
+      { id: 'garnish', label: 'Garnishes',      layer: 4 },
+      { id: 'finish',  label: 'Finishing',      layer: 5 }
+    ];
+
+    const ENV_ASSETS = [
+      { id: 'table-bg',        filename: 'table-bg.png' },
+      { id: 'bento-box-empty', filename: 'bento-box-empty.png' }
+    ];
+
+    // All 34 food items + 2 environment assets = 36 exact PNG filenames
+    const INGREDIENTS = [
+      // Tab 1 — Bases & Cups (layer 1)
+      { id: 'base-lettuce-leaf',     filename: 'base-lettuce-leaf.png',     name: 'Lettuce Leaf',    cat: 'base',    layer: 1, size: 120, colors: ['green'] },
+      { id: 'base-shiso-leaf',       filename: 'base-shiso-leaf.png',       name: 'Shiso Leaf',      cat: 'base',    layer: 1, size: 108, colors: ['green'] },
+      { id: 'base-cup-pink',         filename: 'base-cup-pink.png',         name: 'Pink Cup',        cat: 'base',    layer: 1, size: 96,  colors: ['red'] },
+      { id: 'base-cup-yellow',       filename: 'base-cup-yellow.png',       name: 'Yellow Cup',      cat: 'base',    layer: 1, size: 96,  colors: ['yellow'] },
+
+      // Tab 2 — Rice & Onigiri (layer 2)
+      { id: 'rice-bed-white',        filename: 'rice-bed-white.png',        name: 'White Rice Bed',  cat: 'rice',    layer: 2, size: 175, colors: ['white'] },
+      { id: 'rice-ball-white',       filename: 'rice-ball-white.png',       name: 'White Rice Ball', cat: 'rice',    layer: 2, size: 94,  colors: ['white'] },
+      { id: 'rice-ball-pink',        filename: 'rice-ball-pink.png',        name: 'Sakura Rice Ball',cat: 'rice',    layer: 2, size: 94,  colors: ['red', 'white'] },
+      { id: 'rice-ball-yellow',      filename: 'rice-ball-yellow.png',      name: 'Egg Rice Ball',   cat: 'rice',    layer: 2, size: 94,  colors: ['yellow'] },
+      { id: 'rice-onigiri-nori',     filename: 'rice-onigiri-nori.png',     name: 'Nori Onigiri',    cat: 'rice',    layer: 2, size: 104, colors: ['white', 'savory'] },
+
+      // Tab 3 — Mains (layer 3)
+      { id: 'main-teriyaki-chicken', filename: 'main-teriyaki-chicken.png', name: 'Teriyaki Chicken',cat: 'main',    layer: 3, size: 126, colors: ['savory'] },
+      { id: 'main-karaage',          filename: 'main-karaage.png',          name: 'Karaage',         cat: 'main',    layer: 3, size: 112, colors: ['savory'] },
+      { id: 'main-salmon-grilled',   filename: 'main-salmon-grilled.png',   name: 'Grilled Salmon',  cat: 'main',    layer: 3, size: 132, colors: ['red', 'savory'] },
+      { id: 'main-octopus-sausage',  filename: 'main-octopus-sausage.png',  name: 'Octopus Sausage', cat: 'main',    layer: 3, size: 84,  colors: ['red'] },
+      { id: 'main-tamagoyaki-slice', filename: 'main-tamagoyaki-slice.png', name: 'Tamagoyaki',      cat: 'main',    layer: 3, size: 80,  colors: ['yellow'] },
+      { id: 'main-sushi-roll',       filename: 'main-sushi-roll.png',       name: 'Sushi Roll',      cat: 'main',    layer: 3, size: 78,  colors: ['white', 'savory', 'green'] },
+
+      // Tab 4 — Sides (layer 3)
+      { id: 'side-potato-salad',     filename: 'side-potato-salad.png',     name: 'Potato Salad',    cat: 'side',    layer: 3, size: 106, colors: ['white', 'yellow'] },
+      { id: 'side-broccoli',         filename: 'side-broccoli.png',         name: 'Broccoli',        cat: 'side',    layer: 3, size: 80,  colors: ['green'] },
+      { id: 'side-seaweed-salad',    filename: 'side-seaweed-salad.png',    name: 'Seaweed Salad',   cat: 'side',    layer: 3, size: 92,  colors: ['green'] },
+
+      // Tab 5 — Garnishes (layer 4)
+      { id: 'garnish-carrot-flower',   filename: 'garnish-carrot-flower.png',   name: 'Carrot Flower',   cat: 'garnish', layer: 4, size: 60,  colors: ['red', 'yellow'] },
+      { id: 'garnish-tomato-whole',    filename: 'garnish-tomato-whole.png',    name: 'Cherry Tomato',   cat: 'garnish', layer: 4, size: 54,  colors: ['red'] },
+      { id: 'garnish-tomato-half',     filename: 'garnish-tomato-half.png',     name: 'Tomato Half',     cat: 'garnish', layer: 4, size: 54,  colors: ['red'] },
+      { id: 'garnish-edamame-pod',     filename: 'garnish-edamame-pod.png',     name: 'Edamame Pod',     cat: 'garnish', layer: 4, size: 68,  colors: ['green'] },
+      { id: 'garnish-takuan-slice',    filename: 'garnish-takuan-slice.png',    name: 'Takuan Slice',    cat: 'garnish', layer: 4, size: 62,  colors: ['yellow'] },
+      { id: 'garnish-kamaboko',        filename: 'garnish-kamaboko.png',        name: 'Kamaboko',        cat: 'garnish', layer: 4, size: 62,  colors: ['red', 'white'] },
+      { id: 'garnish-cucumber-fan',    filename: 'garnish-cucumber-fan.png',    name: 'Cucumber Fan',    cat: 'garnish', layer: 4, size: 68,  colors: ['green'] },
+      { id: 'garnish-strawberry-half', filename: 'garnish-strawberry-half.png', name: 'Strawberry Half', cat: 'garnish', layer: 4, size: 58,  colors: ['red'] },
+
+      // Tab 6 — Finishing (layer 5)
+      { id: 'finish-nori-panda',     filename: 'finish-nori-panda.png',     name: 'Panda Nori',      cat: 'finish',  layer: 5, size: 72,  colors: ['savory'] },
+      { id: 'finish-nori-smile',     filename: 'finish-nori-smile.png',     name: 'Smile Nori',      cat: 'finish',  layer: 5, size: 58,  colors: ['savory'] },
+      { id: 'finish-sesame-mix',     filename: 'finish-sesame-mix.png',     name: 'Sesame Mix',      cat: 'finish',  layer: 5, size: 64,  colors: ['savory', 'white'] },
+      { id: 'finish-scallions',      filename: 'finish-scallions.png',      name: 'Scallions',       cat: 'finish',  layer: 5, size: 62,  colors: ['green'] },
+      { id: 'finish-katsuobushi',    filename: 'finish-katsuobushi.png',    name: 'Katsuobushi',     cat: 'finish',  layer: 5, size: 68,  colors: ['savory'] },
+      { id: 'finish-kewpie-mayo',    filename: 'finish-kewpie-mayo.png',    name: 'Kewpie Mayo',     cat: 'finish',  layer: 5, size: 70,  colors: ['yellow', 'white'] },
+      { id: 'finish-edible-flower',  filename: 'finish-edible-flower.png',  name: 'Edible Flower',   cat: 'finish',  layer: 5, size: 56,  colors: ['yellow', 'red'] },
+      { id: 'finish-umeboshi',       filename: 'finish-umeboshi.png',       name: 'Umeboshi',        cat: 'finish',  layer: 5, size: 46,  colors: ['red'] }
+    ];
+
+    const ING_BY_ID = Object.fromEntries(INGREDIENTS.map(i => [i.id, i]));
+
+    /* =========================================================================
+       2. FIVE CURATED LEVELS (DEFAULTING TO LEVEL 4)
+       ========================================================================= */
+    const LEVELS = [
+      {
+        id: 1,
+        title: 'Level 1: Classic Hinomaru Lunch',
+        short: 'Classic Hinomaru Lunch',
+        goals: [
+          { text: 'Place a White Rice Bed with Umeboshi', check: items => has(items, 'rice-bed-white') && has(items, 'finish-umeboshi') },
+          { text: 'Add Grilled Salmon or Teriyaki Chicken', check: items => hasAny(items, ['main-salmon-grilled', 'main-teriyaki-chicken']) },
+          { text: 'Include fresh Broccoli', check: items => has(items, 'side-broccoli') },
+          { text: 'Line a compartment with Lettuce or Shiso Leaf', check: items => hasAny(items, ['base-lettuce-leaf', 'base-shiso-leaf']) }
+        ]
+      },
+      {
+        id: 2,
+        title: 'Level 2: Cute Octopus Picnic',
+        short: 'Cute Octopus Picnic',
+        goals: [
+          { text: 'Add Octopus Sausage', check: items => has(items, 'main-octopus-sausage') },
+          { text: 'Place Tamagoyaki & Cherry Tomatoes', check: items => has(items, 'main-tamagoyaki-slice') && hasAny(items, ['garnish-tomato-whole', 'garnish-tomato-half']) },
+          { text: 'Decorate Rice Ball or Onigiri with Smile Nori', check: items => hasAny(items, ['rice-ball-white', 'rice-ball-pink', 'rice-ball-yellow', 'rice-onigiri-nori']) && has(items, 'finish-nori-smile') },
+          { text: 'Use a Pink or Yellow Cup', check: items => hasAny(items, ['base-cup-pink', 'base-cup-yellow']) }
+        ]
+      },
+      {
+        id: 3,
+        title: 'Level 3: Crispy Izakaya Box',
+        short: 'Crispy Izakaya Box',
+        goals: [
+          { text: 'Pack crispy Karaage & Teriyaki Chicken', check: items => has(items, 'main-karaage') && has(items, 'main-teriyaki-chicken') },
+          { text: 'Scoop in creamy Potato Salad', check: items => has(items, 'side-potato-salad') },
+          { text: 'Drizzle Kewpie Mayo', check: items => has(items, 'finish-kewpie-mayo') },
+          { text: 'Top with Scallions & Sesame Mix', check: items => has(items, 'finish-scallions') && has(items, 'finish-sesame-mix') }
+        ]
+      },
+      {
+        id: 4,
+        title: 'Level 4: Animal & Flower Feast',
+        short: 'Animal & Flower Feast',
+        goals: [
+          { text: 'Make a Panda Rice Ball (White Rice Ball + Panda Nori)', check: items => has(items, 'rice-ball-white') && has(items, 'finish-nori-panda') },
+          { text: 'Arrange Tamagoyaki with Carrot or Edible Flower', check: items => has(items, 'main-tamagoyaki-slice') && hasAny(items, ['garnish-carrot-flower', 'finish-edible-flower']) },
+          { text: 'Add Grilled Salmon or Teriyaki Chicken + Sushi Roll', check: items => hasAny(items, ['main-salmon-grilled', 'main-teriyaki-chicken']) && has(items, 'main-sushi-roll') },
+          { text: 'Include Edamame Pod & Broccoli', check: items => has(items, 'garnish-edamame-pod') && has(items, 'side-broccoli') }
+        ]
+      },
+      {
+        id: 5,
+        title: 'Level 5: Free Play Chef Sandbox',
+        short: 'Free Play Chef Sandbox',
+        goals: [
+          { text: 'Fill at least 3 compartments', check: (items, stats) => stats.filledComps >= 3 },
+          { text: 'Include 4+ Goshiki bento colors', check: (items, stats) => stats.colorCount >= 4 },
+          { text: 'Place 8 or more delicious items', check: items => items.length >= 8 },
+          { text: 'Reach 80% Cuteness & Harmony', check: (items, stats) => stats.total >= 80 }
+        ]
+      }
+    ];
+
+    function has(items, id) { return items.some(it => it.ingId === id); }
+    function hasAny(items, ids) { return items.some(it => ids.includes(it.ingId)); }
+
+    /* =========================================================================
+       3. COZY PROCEDURAL WEB AUDIO ENGINE (MUTED BY DEFAULT)
+       ========================================================================= */
+    const Sound = {
+      enabled: false,
+      ctx: null,
+      ensure() {
+        if (!this.enabled) return null;
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        return this.ctx;
+      },
+      tone(freq, dur = 0.11, type = 'sine', vol = 0.12, slideTo = null) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      },
+      pop() { this.tone(420, 0.1, 'triangle', 0.13, 680); },
+      place() {
+        this.tone(523.25, 0.11, 'sine', 0.12, 659.25);
+        setTimeout(() => this.tone(783.99, 0.12, 'triangle', 0.08), 45);
+      },
+      combo() {
+        [587.33, 739.99, 880, 1174.66].forEach((f, i) => {
+          setTimeout(() => this.tone(f, 0.16, 'triangle', 0.09), i * 55);
+        });
+      },
+      poof() { this.tone(310, 0.13, 'sine', 0.09, 150); },
+      shutter() {
+        this.tone(900, 0.04, 'square', 0.05, 220);
+        setTimeout(() => this.tone(1200, 0.05, 'triangle', 0.06, 400), 55);
+      },
+      fanfare() {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+          setTimeout(() => this.tone(f, 0.28, 'triangle', 0.11), i * 85);
+        });
+      }
+    };
+
+    /* =========================================================================
+       4. SMART ASSET MANAGER + APPETIZING PROCEDURAL CANVAS 2D FALLBACKS
+       ========================================================================= */
+    const AssetManager = {
+      images: {},      // filename -> HTMLImageElement or HTMLCanvasElement
+      urls: {},        // filename -> dataURL or path for <img> dock thumbnails
+      loadedFromFile: new Set(),
+
+      async init() {
+        const allFiles = [...ENV_ASSETS.map(e => e.filename), ...INGREDIENTS.map(i => i.filename)];
+        // First generate crisp procedural fallbacks immediately so UI renders instantly
+        for (const fn of allFiles) {
+          const fallbackCanvas = this.createFallbackSprite(fn);
+          this.images[fn] = fallbackCanvas;
+          this.urls[fn] = fallbackCanvas.toDataURL('image/png');
+        }
+        // Then try loading real PNGs in parallel from ./ and ./assets/
+        await Promise.all(allFiles.map(fn => this.tryLoadExternal(fn)));
+        State.boxCrop = computeBentoBoxCrop(this.get('bento-box-empty.png'));
+      },
+
+      tryLoadExternal(filename) {
+        const candidates = [`./${filename}`, `./assets/${filename}`];
+        if (filename === 'table-bg.png') {
+          candidates.push('./table-bg.jpeg', './assets/table-bg.jpeg');
+        }
+        return new Promise(resolve => {
+          let idx = 0;
+          const next = () => {
+            if (idx >= candidates.length) return resolve(false);
+            const img = new Image();
+            img.onload = () => {
+              this.images[filename] = img;
+              this.urls[filename] = candidates[idx];
+              this.loadedFromFile.add(filename);
+              resolve(true);
+            };
+            img.onerror = () => { idx++; next(); };
+            img.src = candidates[idx];
+          };
+          next();
+        });
+      },
+
+      get(filename) {
+        return this.images[filename];
+      },
+
+      // Hand-crafted procedural Canvas 2D sprites for all 36 filenames
+      createFallbackSprite(filename) {
+        if (filename === 'table-bg.png') return this.drawTableBg();
+        if (filename === 'bento-box-empty.png') return this.drawBentoBox();
+
+        const c = document.createElement('canvas');
+        c.width = 220;
+        c.height = 220;
+        const ctx = c.getContext('2d');
+        ctx.translate(110, 110);
+
+        const draw = FALLBACK_DRAWERS[filename];
+        if (draw) draw(ctx);
+        return c;
+      },
+
+      drawTableBg() {
+        const c = document.createElement('canvas');
+        c.width = 1280;
+        c.height = 720;
+        const ctx = c.getContext('2d');
+
+        // Warm light wooden table planks
+        const woodGrad = ctx.createLinearGradient(0, 0, 0, 720);
+        woodGrad.addColorStop(0, '#f3d9b5');
+        woodGrad.addColorStop(0.5, '#e9c79c');
+        woodGrad.addColorStop(1, '#dfb889');
+        ctx.fillStyle = woodGrad;
+        ctx.fillRect(0, 0, 1280, 720);
+
+        // Subtle plank lines & woodgrain
+        ctx.strokeStyle = 'rgba(155, 102, 56, 0.16)';
+        ctx.lineWidth = 2;
+        for (let y = 90; y < 720; y += 110) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(1280, y);
+          ctx.stroke();
+        }
+        for (let i = 0; i < 160; i++) {
+          ctx.fillStyle = i % 2 ? 'rgba(160,104,54,0.04)' : 'rgba(255,244,224,0.06)';
+          ctx.fillRect(0, Math.random() * 720, 1280, 2 + Math.random() * 4);
+        }
+
+        // Pastel gingham cloth in center
+        ctx.save();
+        ctx.translate(640, 365);
+        ctx.rotate(-0.025);
+        const cw = 880, ch = 560;
+        ctx.shadowColor = 'rgba(92, 48, 20, 0.22)';
+        ctx.shadowBlur = 22;
+        ctx.shadowOffsetY = 8;
+        ctx.fillStyle = '#fdf7ec';
+        ctx.fillRect(-cw / 2, -ch / 2, cw, ch);
+        ctx.shadowColor = 'transparent';
+
+        ctx.beginPath();
+        ctx.rect(-cw / 2, -ch / 2, cw, ch);
+        ctx.clip();
+
+        const stripe = 44;
+        const colorsH = ['rgba(242,175,186,0.34)', 'rgba(180,206,174,0.32)', 'rgba(244,212,148,0.34)'];
+        let ci = 0;
+        for (let y = -ch / 2; y < ch / 2; y += stripe * 2) {
+          ctx.fillStyle = colorsH[ci++ % colorsH.length];
+          ctx.fillRect(-cw / 2, y, cw, stripe);
+        }
+        ci = 0;
+        for (let x = -cw / 2; x < cw / 2; x += stripe * 2) {
+          ctx.fillStyle = colorsH[ci++ % colorsH.length];
+          ctx.fillRect(x, -ch / 2, stripe, ch);
+        }
+        // Stitched hem
+        ctx.strokeStyle = 'rgba(180, 145, 112, 0.35)';
+        ctx.setLineDash([6, 5]);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-cw / 2 + 12, -ch / 2 + 12, cw - 24, ch - 24);
+        ctx.restore();
+
+        // Decorative autumn maple leaves in margins
+        const drawLeaf = (x, y, s, rot, col) => {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(rot);
+          ctx.scale(s, s);
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          for (let i = 0; i < 7; i++) {
+            const a = -Math.PI / 2 + (i - 3) * 0.48;
+            const r = (i % 2 === 1) ? 30 : 18;
+            ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            ctx.lineTo(Math.cos(a + 0.22) * 9, Math.sin(a + 0.22) * 9);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        };
+        drawLeaf(92, 180, 1.0, -0.4, '#d9783b');
+        drawLeaf(110, 560, 1.3, 0.3, '#cf5236');
+        drawLeaf(1180, 145, 1.1, 0.5, '#cf6b35');
+        drawLeaf(1165, 595, 1.0, -0.6, '#d98a3b');
+
+        return c;
+      },
+
+      drawBentoBox() {
+        const c = document.createElement('canvas');
+        c.width = 960;
+        c.height = 600;
+        const ctx = c.getContext('2d');
+
+        const x = 44, y = 38, w = 872, h = 524, r = 195;
+
+        // Soft drop shadow
+        ctx.save();
+        ctx.shadowColor = 'rgba(65, 30, 12, 0.35)';
+        ctx.shadowBlur = 28;
+        ctx.shadowOffsetY = 14;
+        roundRect(ctx, x, y, w, h, r);
+        ctx.fillStyle = '#cfa06b';
+        ctx.fill();
+        ctx.restore();
+
+        // Outer wooden magewappa rim
+        const rimGrad = ctx.createLinearGradient(x, y, x, y + h);
+        rimGrad.addColorStop(0, '#e8c493');
+        rimGrad.addColorStop(0.5, '#cf9c63');
+        rimGrad.addColorStop(1, '#b57e46');
+        roundRect(ctx, x, y, w, h, r);
+        ctx.fillStyle = rimGrad;
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#996432';
+        ctx.stroke();
+
+        // Dark-red woodgrain lacquer interior
+        const ix = x + 22, iy = y + 22, iw = w - 44, ih = h - 44, ir = r - 20;
+        const lacGrad = ctx.createRadialGradient(480, 290, 40, 480, 300, 460);
+        lacGrad.addColorStop(0, '#9e261d');
+        lacGrad.addColorStop(0.65, '#7c1812');
+        lacGrad.addColorStop(1, '#580e0a');
+        roundRect(ctx, ix, iy, iw, ih, ir);
+        ctx.fillStyle = lacGrad;
+        ctx.fill();
+
+        // Subtle interior woodgrain
+        ctx.save();
+        roundRect(ctx, ix, iy, iw, ih, ir);
+        ctx.clip();
+        ctx.strokeStyle = 'rgba(40, 5, 3, 0.18)';
+        ctx.lineWidth = 2;
+        for (let gy = iy; gy < iy + ih; gy += 14) {
+          ctx.beginPath();
+          ctx.moveTo(ix, gy);
+          ctx.bezierCurveTo(ix + iw * 0.3, gy + 5, ix + iw * 0.7, gy - 5, ix + iw, gy);
+          ctx.stroke();
+        }
+
+        // Wooden dividers (matching 5-compartment layout: TL, TR, BL, BR, Center Oval)
+        const cx = 480, cy = 300;
+        ctx.fillStyle = '#d7aa74';
+        ctx.strokeStyle = '#8b5728';
+        ctx.lineWidth = 2.5;
+
+        // Horizontal divider
+        ctx.fillRect(ix, cy - 7, iw, 14);
+        ctx.strokeRect(ix, cy - 7, iw, 14);
+        // Vertical divider
+        ctx.fillRect(cx - 7, iy, 14, ih);
+        ctx.strokeRect(cx - 7, iy, 14, ih);
+
+        // Center oval compartment rim
+        roundRect(ctx, cx - 108, cy - 66, 216, 132, 66);
+        ctx.fillStyle = '#deb37e';
+        ctx.fill();
+        ctx.stroke();
+
+        // Center oval interior
+        roundRect(ctx, cx - 95, cy - 53, 190, 106, 53);
+        ctx.fillStyle = '#6f1410';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 195, 150, 0.2)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+
+        // Inner bevel highlight
+        roundRect(ctx, ix, iy, iw, ih, ir);
+        ctx.strokeStyle = 'rgba(255, 232, 196, 0.45)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        return c;
+      }
+    };
+
+    function roundRect(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    // Procedural appetizing food sprite drawers (34 items)
+    const FALLBACK_DRAWERS = {
+      'base-lettuce-leaf.png': ctx => {
+        ctx.fillStyle = '#5eb646';
+        ctx.beginPath();
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2;
+          const r = 74 + (i % 2 ? 12 : -6);
+          ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.85);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#9be06e';
+        ctx.lineWidth = 5;
+        ctx.stroke();
+        ctx.strokeStyle = '#c8f09c';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(0, 62); ctx.lineTo(0, -55); ctx.stroke();
+      },
+      'base-shiso-leaf.png': ctx => {
+        ctx.fillStyle = '#3b8c42';
+        ctx.beginPath();
+        ctx.moveTo(0, -82);
+        ctx.bezierCurveTo(64, -40, 66, 42, 0, 72);
+        ctx.bezierCurveTo(-66, 42, -64, -40, 0, -82);
+        ctx.fill();
+        ctx.strokeStyle = '#25612b';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.strokeStyle = '#73be75';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(0, 78); ctx.lineTo(0, -68); ctx.stroke();
+      },
+      'base-cup-pink.png': ctx => drawCup(ctx, '#ff9bb3', '#f06b8c'),
+      'base-cup-yellow.png': ctx => drawCup(ctx, '#ffe27a', '#ebba34'),
+      'rice-bed-white.png': ctx => {
+        roundRect(ctx, -84, -68, 168, 136, 34);
+        ctx.fillStyle = '#faf6ee';
+        ctx.fill();
+        ctx.strokeStyle = '#e5dccb';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        drawRiceGrains(ctx, 130, 74, 58, '#fff', '#e6dfd1');
+      },
+      'rice-ball-white.png': ctx => drawRiceBall(ctx, '#fbf8f2', '#e4ddd0'),
+      'rice-ball-pink.png': ctx => drawRiceBall(ctx, '#ffd4df', '#f0a8ba'),
+      'rice-ball-yellow.png': ctx => drawRiceBall(ctx, '#fff0a8', '#e6cc6e'),
+      'rice-onigiri-nori.png': ctx => {
+        ctx.beginPath();
+        ctx.moveTo(0, -78);
+        ctx.quadraticCurveTo(86, 50, 72, 68);
+        ctx.quadraticCurveTo(0, 82, -72, 68);
+        ctx.quadraticCurveTo(-86, 50, 0, -78);
+        ctx.fillStyle = '#fbf8f2';
+        ctx.fill();
+        ctx.strokeStyle = '#e2dacb';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        drawRiceGrains(ctx, 65, 50, 48, '#fff', '#e6dfd1');
+        roundRect(ctx, -38, 14, 76, 62, 10);
+        ctx.fillStyle = '#263029';
+        ctx.fill();
+      },
+      'main-teriyaki-chicken.png': ctx => {
+        for (let i = -1; i <= 1; i++) {
+          ctx.save();
+          ctx.translate(i * 34, i * 6);
+          ctx.rotate(-0.18);
+          roundRect(ctx, -20, -56, 40, 112, 16);
+          const g = ctx.createLinearGradient(-20, -50, 20, 50);
+          g.addColorStop(0, '#9c4318');
+          g.addColorStop(0.5, '#6e280b');
+          g.addColorStop(1, '#4c1905');
+          ctx.fillStyle = g;
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,220,170,0.45)';
+          ctx.fillRect(-10, -40, 6, 46);
+          ctx.restore();
+        }
+      },
+      'main-karaage.png': ctx => {
+        [[-28, -14, 42], [26, -18, 40], [0, 24, 44]].forEach(([x, y, r]) => {
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          const g = ctx.createRadialGradient(x - 10, y - 10, 6, x, y, r);
+          g.addColorStop(0, '#e8a248');
+          g.addColorStop(0.7, '#c27123');
+          g.addColorStop(1, '#8c4810');
+          ctx.fillStyle = g;
+          ctx.fill();
+        });
+      },
+      'main-salmon-grilled.png': ctx => {
+        ctx.save();
+        ctx.rotate(-0.12);
+        ctx.beginPath();
+        ctx.moveTo(-82, 16);
+        ctx.quadraticCurveTo(-20, -52, 84, -18);
+        ctx.quadraticCurveTo(72, 46, -68, 42);
+        ctx.closePath();
+        const g = ctx.createLinearGradient(-80, -40, 80, 40);
+        g.addColorStop(0, '#f59862');
+        g.addColorStop(0.55, '#de6b35');
+        g.addColorStop(1, '#a8441c');
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,230,205,0.5)';
+        ctx.lineWidth = 3;
+        for (let x = -46; x <= 48; x += 22) {
+          ctx.beginPath(); ctx.moveTo(x, -20); ctx.lineTo(x - 10, 32); ctx.stroke();
+        }
+        ctx.restore();
+      },
+      'main-octopus-sausage.png': ctx => {
+        ctx.fillStyle = '#d94c41';
+        ctx.beginPath();
+        ctx.arc(0, -24, 34, 0, Math.PI * 2);
+        ctx.fill();
+        for (let i = -2; i <= 2; i++) {
+          ctx.beginPath();
+          ctx.moveTo(i * 11, 0);
+          ctx.quadraticCurveTo(i * 22, 34, i * 26, 56);
+          ctx.lineWidth = 14;
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = '#d94c41';
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(-11, -26, 5, 0, Math.PI * 2); ctx.arc(11, -26, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#222';
+        ctx.beginPath(); ctx.arc(-11, -26, 2.5, 0, Math.PI * 2); ctx.arc(11, -26, 2.5, 0, Math.PI * 2); ctx.fill();
+      },
+      'main-tamagoyaki-slice.png': ctx => {
+        roundRect(ctx, -64, -38, 128, 76, 22);
+        ctx.fillStyle = '#ffd659';
+        ctx.fill();
+        ctx.strokeStyle = '#d99a1e';
+        ctx.lineWidth = 5;
+        ctx.stroke();
+        ctx.strokeStyle = '#e8ac2c';
+        ctx.lineWidth = 3;
+        roundRect(ctx, -44, -22, 88, 44, 14);
+        ctx.stroke();
+        roundRect(ctx, -22, -10, 44, 20, 8);
+        ctx.stroke();
+      },
+      'main-sushi-roll.png': ctx => {
+        ctx.beginPath(); ctx.arc(0, 0, 62, 0, Math.PI * 2); ctx.fillStyle = '#243028'; ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, 52, 0, Math.PI * 2); ctx.fillStyle = '#fbf8f1'; ctx.fill();
+        ctx.fillStyle = '#6ec454'; ctx.fillRect(-20, -18, 22, 22);
+        ctx.fillStyle = '#f26b5e'; ctx.fillRect(0, -16, 22, 24);
+        ctx.fillStyle = '#ffd859'; ctx.fillRect(-10, 4, 22, 18);
+      },
+      'side-potato-salad.png': ctx => {
+        [[-22, 10, 44], [24, 12, 42], [0, -18, 46]].forEach(([x, y, r]) => {
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fillStyle = '#f7efcf'; ctx.fill();
+        });
+        ctx.fillStyle = '#e86843'; ctx.fillRect(-24, -14, 12, 8); ctx.fillRect(18, 12, 10, 8);
+        ctx.fillStyle = '#5eb646'; ctx.beginPath(); ctx.arc(8, -22, 6, 0, Math.PI * 2); ctx.arc(-12, 16, 6, 0, Math.PI * 2); ctx.fill();
+      },
+      'side-broccoli.png': ctx => {
+        ctx.fillStyle = '#7ac255';
+        roundRect(ctx, -14, 10, 28, 48, 8);
+        ctx.fill();
+        [[-28, -14, 30], [28, -12, 28], [0, -32, 34], [-10, 0, 26], [14, 2, 26]].forEach(([x, y, r]) => {
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fillStyle = '#3c8c30'; ctx.fill();
+          ctx.beginPath(); ctx.arc(x - 6, y - 6, r * 0.45, 0, Math.PI * 2);
+          ctx.fillStyle = '#5cb043'; ctx.fill();
+        });
+      },
+      'side-seaweed-salad.png': ctx => {
+        ctx.strokeStyle = '#2d7d3a';
+        ctx.lineWidth = 9;
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * 14, Math.sin(a) * 14);
+          ctx.quadraticCurveTo(Math.cos(a + 0.6) * 58, Math.sin(a + 0.6) * 50, Math.cos(a + 1.1) * 44, Math.sin(a + 1.1) * 44);
+          ctx.stroke();
+        }
+      },
+      'garnish-carrot-flower.png': ctx => {
+        ctx.fillStyle = '#f27c24';
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * 28, Math.sin(a) * 28, 28, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fillStyle = '#ffa447'; ctx.fill();
+      },
+      'garnish-tomato-whole.png': ctx => {
+        const g = ctx.createRadialGradient(-16, -18, 6, 0, 0, 58);
+        g.addColorStop(0, '#ff786b'); g.addColorStop(0.6, '#e03326'); g.addColorStop(1, '#a61c14');
+        ctx.beginPath(); ctx.arc(0, 4, 54, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+        ctx.fillStyle = '#4ca63c';
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2;
+          ctx.beginPath(); ctx.moveTo(0, -42); ctx.lineTo(Math.cos(a) * 20, -42 + Math.sin(a) * 12); ctx.lineWidth = 4; ctx.strokeStyle = '#4ca63c'; ctx.stroke();
+        }
+      },
+      'garnish-tomato-half.png': ctx => {
+        ctx.beginPath(); ctx.arc(0, 0, 54, 0, Math.PI * 2); ctx.fillStyle = '#e03326'; ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fillStyle = '#ff877a'; ctx.fill();
+        ctx.fillStyle = '#d42c20';
+        ctx.beginPath(); ctx.ellipse(-16, 0, 14, 24, 0, 0, Math.PI * 2); ctx.ellipse(16, 0, 14, 24, 0, 0, Math.PI * 2); ctx.fill();
+      },
+      'garnish-edamame-pod.png': ctx => {
+        ctx.save(); ctx.rotate(-0.35);
+        ctx.fillStyle = '#6db844';
+        ctx.beginPath(); ctx.ellipse(-30, 0, 26, 20, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 2, 28, 22, 0, 0, Math.PI * 2);
+        ctx.ellipse(32, -2, 25, 19, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#488728'; ctx.lineWidth = 4; ctx.stroke();
+        ctx.restore();
+      },
+      'garnish-takuan-slice.png': ctx => {
+        ctx.beginPath(); ctx.arc(0, 10, 56, Math.PI, 0); ctx.closePath();
+        ctx.fillStyle = '#ffd93d'; ctx.fill();
+        ctx.strokeStyle = '#e3b214'; ctx.lineWidth = 5; ctx.stroke();
+      },
+      'garnish-kamaboko.png': ctx => {
+        ctx.beginPath(); ctx.arc(0, 20, 58, Math.PI, 0); ctx.closePath();
+        ctx.fillStyle = '#ff8aa8'; ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 20, 46, Math.PI, 0); ctx.closePath();
+        ctx.fillStyle = '#fffaf5'; ctx.fill();
+      },
+      'garnish-cucumber-fan.png': ctx => {
+        for (let i = -2; i <= 2; i++) {
+          ctx.save(); ctx.rotate(i * 0.22);
+          ctx.beginPath(); ctx.ellipse(0, -18, 22, 46, 0, 0, Math.PI * 2);
+          ctx.fillStyle = '#469e42'; ctx.fill();
+          ctx.beginPath(); ctx.ellipse(0, -18, 16, 38, 0, 0, Math.PI * 2);
+          ctx.fillStyle = '#c8f0b1'; ctx.fill();
+          ctx.restore();
+        }
+      },
+      'garnish-strawberry-half.png': ctx => {
+        ctx.beginPath();
+        ctx.moveTo(0, 58); ctx.bezierCurveTo(54, 18, 48, -44, 0, -48); ctx.bezierCurveTo(-48, -44, -54, 18, 0, 58);
+        ctx.fillStyle = '#e8384f'; ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(0, 38); ctx.bezierCurveTo(28, 10, 24, -24, 0, -28); ctx.bezierCurveTo(-24, -24, -28, 10, 0, 38);
+        ctx.fillStyle = '#ffc2cb'; ctx.fill();
+      },
+      'finish-nori-panda.png': ctx => {
+        ctx.fillStyle = '#1f2421';
+        ctx.beginPath(); ctx.arc(-44, -44, 18, 0, Math.PI * 2); ctx.arc(44, -44, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(-22, -4, 14, 11, -0.3, 0, Math.PI * 2); ctx.ellipse(22, -4, 14, 11, 0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(-19, -7, 3.5, 0, Math.PI * 2); ctx.arc(19, -7, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1f2421';
+        ctx.beginPath(); ctx.ellipse(0, 12, 8, 5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#1f2421'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-12, 24); ctx.quadraticCurveTo(-6, 30, 0, 22); ctx.quadraticCurveTo(6, 30, 12, 24); ctx.stroke();
+      },
+      'finish-nori-smile.png': ctx => {
+        ctx.fillStyle = '#1f2421';
+        ctx.beginPath(); ctx.arc(-24, -10, 8, 0, Math.PI * 2); ctx.arc(24, -10, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#1f2421'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(0, 6, 18, 0.2, Math.PI - 0.2); ctx.stroke();
+      },
+      'finish-sesame-mix.png': ctx => {
+        for (let i = 0; i < 36; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const d = Math.random() * 54;
+          ctx.save();
+          ctx.translate(Math.cos(a) * d, Math.sin(a) * d);
+          ctx.rotate(Math.random() * Math.PI);
+          ctx.fillStyle = i % 2 ? '#232323' : '#f2dfba';
+          ctx.beginPath(); ctx.ellipse(0, 0, 6, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      },
+      'finish-scallions.png': ctx => {
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2;
+          const d = 14 + (i % 3) * 16;
+          ctx.beginPath(); ctx.arc(Math.cos(a) * d, Math.sin(a) * d, 10, 0, Math.PI * 2);
+          ctx.fillStyle = '#5ab846'; ctx.fill();
+          ctx.beginPath(); ctx.arc(Math.cos(a) * d, Math.sin(a) * d, 5, 0, Math.PI * 2);
+          ctx.fillStyle = '#d9f5c6'; ctx.fill();
+        }
+      },
+      'finish-katsuobushi.png': ctx => {
+        for (let i = 0; i < 14; i++) {
+          ctx.save();
+          ctx.translate((Math.random() - 0.5) * 60, (Math.random() - 0.5) * 50);
+          ctx.rotate(Math.random() * Math.PI);
+          ctx.fillStyle = i % 2 ? 'rgba(222,174,126,0.85)' : 'rgba(242,205,162,0.85)';
+          ctx.beginPath(); ctx.ellipse(0, 0, 26, 10, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      },
+      'finish-kewpie-mayo.png': ctx => {
+        ctx.strokeStyle = '#fff5cc';
+        ctx.lineWidth = 12;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-54, -26);
+        ctx.lineTo(48, -14);
+        ctx.lineTo(-48, 4);
+        ctx.lineTo(52, 18);
+        ctx.lineTo(-40, 34);
+        ctx.stroke();
+      },
+      'finish-edible-flower.png': ctx => {
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2;
+          ctx.beginPath(); ctx.arc(Math.cos(a) * 24, Math.sin(a) * 24, 22, 0, Math.PI * 2);
+          ctx.fillStyle = '#ff85b3'; ctx.fill();
+        }
+        ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fillStyle = '#ffe059'; ctx.fill();
+      },
+      'finish-umeboshi.png': ctx => {
+        const g = ctx.createRadialGradient(-10, -10, 4, 0, 0, 42);
+        g.addColorStop(0, '#e84855'); g.addColorStop(1, '#9e1c28');
+        ctx.beginPath(); ctx.arc(0, 0, 40, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+      }
+    };
+
+    function drawCup(ctx, fill, stroke) {
+      ctx.beginPath();
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        const r = i % 2 ? 72 : 62;
+        ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fill();
+    }
+
+    function drawRiceBall(ctx, fill, stroke) {
+      ctx.beginPath(); ctx.arc(0, 0, 68, 0, Math.PI * 2);
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.strokeStyle = stroke; ctx.lineWidth = 4; ctx.stroke();
+      drawRiceGrains(ctx, 70, 48, 48, 'rgba(255,255,255,0.85)', 'rgba(190,175,155,0.35)');
+    }
+
+    function drawRiceGrains(ctx, count, rx, ry, light, dark) {
+      for (let i = 0; i < count; i++) {
+        const x = (Math.random() - 0.5) * rx * 2;
+        const y = (Math.random() - 0.5) * ry * 2;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(Math.random() * Math.PI);
+        ctx.fillStyle = i % 3 ? light : dark;
+        ctx.beginPath(); ctx.ellipse(0, 0, 6, 3, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    /* =========================================================================
+       5. GAME STATE & BENTO GEOMETRY (5-COMPARTMENT LAYOUT)
+       ========================================================================= */
+    const TIER_BASE = { base: 100, rice: 200, main: 300, side: 300, garnish: 400, finish: 500 };
+
+    const State = {
+      levelIndex: 3,       // Default: Level 4: Animal & Flower Feast
+      activeTab: 'base',
+      items: [],           // { uid, ingId, nx, ny, scale, rot, flipX, zOrder, locked, bornAt }
+      selectedUid: null,
+      armedIngId: null,
+      history: [],
+      nextUid: 1,
+      discoveredCombos: new Set(),
+      boxCrop: { sx: 0, sy: 0, sw: 960, sh: 600 },
+      boxRect: { x: 0, y: 0, w: 600, h: 375 },
+      hoverComp: null,
+      particles: [],
+      dragging: null       // { mode: 'new'|'move', ingId?, uid?, x, y }
+    };
+
+    function computeBentoBoxCrop(img) {
+      const iw = img.naturalWidth || img.width || 960;
+      const ih = img.naturalHeight || img.height || 600;
+      try {
+        const c = document.createElement('canvas');
+        c.width = iw;
+        c.height = ih;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, iw, ih);
+        const data = ctx.getImageData(0, 0, iw, ih).data;
+        let minX = iw, minY = ih, maxX = 0, maxY = 0;
+        let found = false;
+        const step = iw > 800 ? 2 : 1;
+        for (let y = 0; y < ih; y += step) {
+          for (let x = 0; x < iw; x += step) {
+            if (data[(y * iw + x) * 4 + 3] > 20) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+              found = true;
+            }
+          }
+        }
+        if (found && maxX > minX && maxY > minY) {
+          const pad = 4;
+          const sx = Math.max(0, minX - pad);
+          const sy = Math.max(0, minY - pad);
+          const sw = Math.min(iw - sx, (maxX - minX) + pad * 2);
+          const sh = Math.min(ih - sy, (maxY - minY) + pad * 2);
+          return { sx, sy, sw, sh };
+        }
+      } catch (err) {
+        // file:// CORS tainting fallback: exact tight crop for 16:9 bento-box-empty.png
+        return { sx: iw * 0.175, sy: ih * 0.155, sw: iw * 0.65, sh: ih * 0.695 };
+      }
+      return { sx: 0, sy: 0, sw: iw, sh: ih };
+    }
+
+    function nextZOrderForCat(cat) {
+      const base = TIER_BASE[cat] || 300;
+      const inTier = State.items.filter(i => i.zOrder >= base && i.zOrder < base + 100);
+      if (!inTier.length) return base + 1;
+      return Math.max(...inTier.map(i => i.zOrder)) + 1;
+    }
+
+    // Normalized compartment definitions inside the bento box (0..1)
+    function getCompartmentAt(nx, ny) {
+      if (nx < 0.05 || nx > 0.95 || ny < 0.06 || ny > 0.94) return null;
+      const dx = (nx - 0.5) / 0.135;
+      const dy = (ny - 0.5) / 0.135;
+      if (dx * dx + dy * dy <= 1.0) return 'center';
+      if (nx < 0.5 && ny < 0.5) return 'tl';
+      if (nx >= 0.5 && ny < 0.5) return 'tr';
+      if (nx < 0.5 && ny >= 0.5) return 'bl';
+      return 'br';
+    }
+
+    function isInsideBento(nx, ny) {
+      const rx = (nx - 0.5) / 0.455;
+      const ry = (ny - 0.5) / 0.44;
+      return (Math.pow(Math.abs(rx), 3.2) + Math.pow(Math.abs(ry), 3.2)) <= 1.0;
+    }
+
+    function pushHistory() {
+      State.history.push(JSON.stringify(State.items));
+      if (State.history.length > 40) State.history.shift();
+      document.getElementById('btn-undo').disabled = State.history.length === 0;
+    }
+
+    function undo() {
+      if (!State.history.length) return;
+      State.items = JSON.parse(State.history.pop());
+      State.selectedUid = null;
+      document.getElementById('btn-undo').disabled = State.history.length === 0;
+      Sound.poof();
+      syncSelectionUI();
+      renderLayersPanel();
+      recalcScore(false);
+    }
+
+    function getSortedItems() {
+      return [...State.items].sort((a, b) => {
+        if (a.zOrder !== b.zOrder) return a.zOrder - b.zOrder;
+        return a.uid - b.uid;
+      });
+    }
+
+    /* =========================================================================
+       6. CUTENESS & HARMONY SCORING ENGINE + KAWAII COMBOS
+       ========================================================================= */
+    const COMBO_RULES = [
+      { id: 'panda',    label: '+Cute! Panda Rice Ball!',    check: items => nearPair(items, 'rice-ball-white', 'finish-nori-panda', 0.14) },
+      { id: 'hinomaru', label: '+Classic! Hinomaru Umeboshi!', check: items => nearPair(items, 'rice-bed-white', 'finish-umeboshi', 0.18) },
+      { id: 'mayo',     label: '+Yum! Mayo Karaage!',        check: items => nearPair(items, 'main-karaage', 'finish-kewpie-mayo', 0.15) },
+      { id: 'flower',   label: '+Garden! Flower Tamago!',    check: items => nearPair(items, 'main-tamagoyaki-slice', 'garnish-carrot-flower', 0.18) || nearPair(items, 'main-tamagoyaki-slice', 'finish-edible-flower', 0.18) },
+      { id: 'leafbed',  label: '+Fresh! Leaf Bed!',          check: items => hasAny(items, ['base-lettuce-leaf', 'base-shiso-leaf']) && items.some(i => ING_BY_ID[i.ingId].cat === 'main') },
+      { id: 'smile',    label: '+Happy! Kawaii Smile Rice!', check: items => items.some(a => a.ingId === 'finish-nori-smile' && items.some(b => ING_BY_ID[b.ingId].cat === 'rice' && dist(a, b) < 0.15)) }
+    ];
+
+    function dist(a, b) {
+      return Math.hypot(a.nx - b.nx, a.ny - b.ny);
+    }
+
+    function nearPair(items, idA, idB, maxD) {
+      return items.some(a => a.ingId === idA && items.some(b => b.ingId === idB && dist(a, b) < maxD));
+    }
+
+    let lastStats = { total: 0, stars: 0, colorPct: 0, compPct: 0, craftPct: 0, themePct: 0, filledComps: 0, colorCount: 0, combos: 0 };
+
+    function recalcScore(triggerToasts = true) {
+      const items = State.items;
+      const comps = new Set();
+      const colors = new Set();
+      const cats = new Set();
+
+      for (const it of items) {
+        const comp = getCompartmentAt(it.nx, it.ny);
+        if (comp) comps.add(comp);
+        const ing = ING_BY_ID[it.ingId];
+        cats.add(ing.cat);
+        ing.colors.forEach(c => colors.add(c));
+      }
+
+      // Check Kawaii Combos
+      let comboCount = 0;
+      for (const rule of COMBO_RULES) {
+        if (rule.check(items)) {
+          comboCount++;
+          if (triggerToasts && !State.discoveredCombos.has(rule.id)) {
+            State.discoveredCombos.add(rule.id);
+            showComboToast(rule.label);
+            Sound.combo();
+          }
+        }
+      }
+
+      const compPct = Math.min(100, Math.round((comps.size / 5) * 100));
+      const colorPct = Math.min(100, Math.round((colors.size / 5) * 100));
+      const craftPct = Math.min(100, Math.round(((cats.size / 5) * 65) + Math.min(35, comboCount * 14 + items.length * 1.5)));
+
+      const level = LEVELS[State.levelIndex];
+      const tempStats = { filledComps: comps.size, colorCount: colors.size, total: 0 };
+      let goalsDone = 0;
+      level.goals.forEach(g => { if (g.check(items, tempStats)) goalsDone++; });
+      const themePct = Math.round((goalsDone / level.goals.length) * 100);
+
+      let total = items.length === 0 ? 0 : Math.min(100, Math.round(compPct * 0.25 + colorPct * 0.25 + craftPct * 0.25 + themePct * 0.25));
+      tempStats.total = total;
+
+      // Re-check free-play 80% goal if needed
+      if (level.id === 5) {
+        goalsDone = 0;
+        level.goals.forEach(g => { if (g.check(items, tempStats)) goalsDone++; });
+      }
+
+      const stars = Math.round((total / 20) * 2) / 2; // 0.0 to 5.0 in 0.5 steps
+      lastStats = { total, stars, colorPct, compPct, craftPct, themePct, filledComps: comps.size, colorCount: colors.size, combos: comboCount };
+
+      updateHUD();
+    }
+
+    function updateHUD() {
+      const { total, stars } = lastStats;
+      document.getElementById('meter-fill').style.height = total + '%';
+      document.getElementById('meter-percent').textContent = total + '%';
+
+      // Dynamic Kawaii Star face
+      document.getElementById('star-face-curious').style.display = total < 40 ? 'block' : 'none';
+      document.getElementById('star-face-happy').style.display = (total >= 40 && total < 80) ? 'block' : 'none';
+      document.getElementById('star-face-thrilled').style.display = total >= 80 ? 'block' : 'none';
+
+      const starWrap = document.getElementById('kawaii-star-wrap');
+      starWrap.classList.add('pop');
+      setTimeout(() => starWrap.classList.remove('pop'), 220);
+
+      // Banner stars
+      document.getElementById('banner-stars').innerHTML = renderStarsHTML(stars);
+      document.getElementById('banner-star-num').textContent = `${stars.toFixed(1)}/5`;
+
+      renderGoalsDrawer();
+    }
+
+    function renderStarsHTML(stars) {
+      let html = '';
+      for (let i = 1; i <= 5; i++) {
+        if (stars >= i) html += '<span class="star-filled">★</span>';
+        else if (stars >= i - 0.5) html += '<span class="star-filled" style="opacity:0.75">★</span>';
+        else html += '<span class="star-empty">★</span>';
+      }
+      return html;
+    }
+
+    function showComboToast(text) {
+      const layer = document.getElementById('combo-layer');
+      const el = document.createElement('div');
+      el.className = 'combo-toast';
+      el.textContent = text;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 1850);
+    }
+
+    function showStatusToast(msg) {
+      const el = document.getElementById('status-toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    /* =========================================================================
+       7. CANVAS RENDERING (TABLE, SAKURA PETALS, BENTO STAGE, PARTICLES)
+       ========================================================================= */
+    const bgCanvas = document.getElementById('bg-canvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    const petalCanvas = document.getElementById('petal-canvas');
+    const petalCtx = petalCanvas.getContext('2d');
+    const bentoCanvas = document.getElementById('bento-canvas');
+    const bentoCtx = bentoCanvas.getContext('2d');
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const confettiCtx = confettiCanvas.getContext('2d');
+
+    const petals = Array.from({ length: 14 }, () => ({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      vx: 0.25 + Math.random() * 0.4,
+      vy: 0.35 + Math.random() * 0.5,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.02,
+      size: 6 + Math.random() * 6
+    }));
+
+    let confetti = [];
+
+    function resizeCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const vp = document.getElementById('game-viewport');
+      const w = vp.clientWidth;
+      const h = vp.clientHeight;
+
+      [bgCanvas, petalCanvas].forEach(c => {
+        c.width = w * dpr;
+        c.height = h * dpr;
+        c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+      });
+
+      confettiCanvas.width = window.innerWidth * dpr;
+      confettiCanvas.height = window.innerHeight * dpr;
+      confettiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const stage = document.getElementById('stage-area');
+      const sw = stage.clientWidth;
+      const sh = stage.clientHeight;
+      bentoCanvas.width = sw * dpr;
+      bentoCanvas.height = sh * dpr;
+      bentoCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Enlarged responsive bento box rectangle preserving tight cropped aspect ratio
+      const crop = State.boxCrop;
+      const aspect = (crop && crop.sh > 0) ? (crop.sw / crop.sh) : 1.5;
+      const maxW = Math.min(sw - 140, 1080);
+      const maxH = Math.min(sh - 16, 660);
+      let bw = maxW;
+      let bh = bw / aspect;
+      if (bh > maxH) {
+        bh = maxH;
+        bw = bh * aspect;
+      }
+      bw = Math.max(280, bw);
+      bh = bw / aspect;
+      const bx = (sw - 42 - bw) / 2;
+      const by = (sh - bh) / 2;
+      State.boxRect = { x: Math.max(10, bx), y: Math.max(4, by), w: bw, h: bh };
+
+      renderTableBg();
+    }
+
+    function renderTableBg() {
+      const img = AssetManager.get('table-bg.png');
+      const vp = document.getElementById('game-viewport');
+      const w = vp.clientWidth;
+      const h = vp.clientHeight;
+      if (!img) return;
+      const iw = img.naturalWidth || img.width || 1280;
+      const ih = img.naturalHeight || img.height || 720;
+      const scale = Math.max(w / iw, h / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      bgCtx.clearRect(0, 0, w, h);
+      bgCtx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    }
+
+    function spawnBurst(x, y, type = 'sparkle') {
+      const count = type === 'sparkle' ? 12 : 10;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+        const sp = 1.4 + Math.random() * 2.8;
+        State.particles.push({
+          x, y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          life: 1,
+          type,
+          color: type === 'sparkle' ? (i % 2 ? '#ffe066' : '#ff9ebb') : '#fff5e4',
+          size: type === 'sparkle' ? 4 + Math.random() * 4 : 6 + Math.random() * 6
+        });
+      }
+    }
+
+    function drawBentoScene(ctx, boxRect, showSelection = true) {
+      const { x, y, w, h } = boxRect;
+      const boxImg = AssetManager.get('bento-box-empty.png');
+      if (boxImg) {
+        const crop = State.boxCrop;
+        ctx.drawImage(boxImg, crop.sx, crop.sy, crop.sw, crop.sh, x, y, w, h);
+      }
+
+      // Soft compartment highlight glow while dragging
+      if (showSelection && State.hoverComp && State.dragging) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 232, 150, 0.22)';
+        ctx.strokeStyle = 'rgba(255, 240, 180, 0.65)';
+        ctx.lineWidth = 3;
+        if (State.hoverComp === 'center') {
+          ctx.beginPath();
+          ctx.ellipse(x + w * 0.5, y + h * 0.5, w * 0.11, h * 0.11, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          const rx = State.hoverComp.includes('l') ? x + w * 0.08 : x + w * 0.51;
+          const ry = State.hoverComp.includes('t') ? y + h * 0.09 : y + h * 0.51;
+          roundRect(ctx, rx, ry, w * 0.40, h * 0.39, 32);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Placed items sorted strictly by zOrder
+      const sorted = getSortedItems();
+      const now = performance.now();
+      const scaleFactor = w / 515;
+
+      for (const it of sorted) {
+        const ing = ING_BY_ID[it.ingId];
+        if (!ing) continue;
+        const img = AssetManager.get(ing.filename);
+        if (!img) continue;
+
+        const px = x + it.nx * w;
+        const py = y + it.ny * h;
+        const age = Math.min(1, (now - (it.bornAt || 0)) / 240);
+        const bounce = age < 1 ? (0.75 + 0.32 * Math.sin(age * Math.PI) + 0.25 * age) : 1;
+        const drawSize = ing.size * it.scale * scaleFactor * bounce;
+
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate((it.rot * Math.PI) / 180);
+        ctx.scale(it.flipX ? -1 : 1, 1);
+        ctx.shadowColor = 'rgba(55, 22, 8, 0.24)';
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetY = 4;
+        ctx.drawImage(img, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+        ctx.restore();
+
+        // Selection halo (golden dashed + padlock badge when locked)
+        if (showSelection && it.uid === State.selectedUid) {
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.strokeStyle = it.locked ? '#f5b942' : '#fff5cc';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([7, 5]);
+          ctx.beginPath();
+          ctx.arc(0, 0, drawSize * 0.52, 0, Math.PI * 2);
+          ctx.stroke();
+          if (it.locked) {
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#fff3d1';
+            ctx.strokeStyle = '#c98614';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(drawSize * 0.38, -drawSize * 0.38, 13, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#6a3d24';
+            ctx.font = '13px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('🔒', drawSize * 0.38, -drawSize * 0.38 + 1);
+          }
+          ctx.restore();
+        }
+      }
+    }
+
+    function animate() {
+      const vp = document.getElementById('game-viewport');
+      const w = vp.clientWidth;
+      const h = vp.clientHeight;
+      petalCtx.clearRect(0, 0, w, h);
+      for (const p of petals) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vr;
+        if (p.y > h + 20) { p.y = -20; p.x = Math.random() * w; }
+        if (p.x > w + 20) p.x = -20;
+        petalCtx.save();
+        petalCtx.translate(p.x, p.y);
+        petalCtx.rotate(p.rot);
+        petalCtx.fillStyle = 'rgba(255, 198, 214, 0.72)';
+        petalCtx.beginPath();
+        petalCtx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2);
+        petalCtx.fill();
+        petalCtx.restore();
+      }
+
+      const stage = document.getElementById('stage-area');
+      bentoCtx.clearRect(0, 0, stage.clientWidth, stage.clientHeight);
+      drawBentoScene(bentoCtx, State.boxRect, true);
+
+      for (let i = State.particles.length - 1; i >= 0; i--) {
+        const pt = State.particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.life -= 0.032;
+        if (pt.life <= 0) { State.particles.splice(i, 1); continue; }
+        bentoCtx.save();
+        bentoCtx.globalAlpha = pt.life;
+        bentoCtx.fillStyle = pt.color;
+        bentoCtx.beginPath();
+        bentoCtx.arc(pt.x, pt.y, pt.size * pt.life, 0, Math.PI * 2);
+        bentoCtx.fill();
+        bentoCtx.restore();
+      }
+
+      if (confetti.length) {
+        confettiCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        for (let i = confetti.length - 1; i >= 0; i--) {
+          const cf = confetti[i];
+          cf.x += cf.vx;
+          cf.y += cf.vy;
+          cf.vy += 0.14;
+          cf.rot += cf.vr;
+          cf.life -= 0.008;
+          if (cf.life <= 0 || cf.y > window.innerHeight + 30) { confetti.splice(i, 1); continue; }
+          confettiCtx.save();
+          confettiCtx.globalAlpha = Math.min(1, cf.life * 2);
+          confettiCtx.translate(cf.x, cf.y);
+          confettiCtx.rotate(cf.rot);
+          confettiCtx.fillStyle = cf.color;
+          confettiCtx.fillRect(-cf.w / 2, -cf.h / 2, cf.w, cf.h);
+          confettiCtx.restore();
+        }
+        if (!confetti.length) {
+          confettiCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    /* =========================================================================
+       8. PHOTO POSTCARD STUDIO & LIVE DOM FALLBACK (HTTPS + FILE:// SAFE)
+       ========================================================================= */
+    function buildPostcardCanvas(captionText, showFrame) {
+      const out = document.createElement('canvas');
+      out.width = 1440;
+      out.height = 960;
+      const ctx = out.getContext('2d');
+
+      const bg = AssetManager.get('table-bg.png');
+      if (bg) {
+        const iw = bg.naturalWidth || bg.width || 1280;
+        const ih = bg.naturalHeight || bg.height || 720;
+        const sc = Math.max(out.width / iw, out.height / ih);
+        ctx.drawImage(bg, (out.width - iw * sc) / 2, (out.height - ih * sc) / 2, iw * sc, ih * sc);
+      }
+
+      const crop = State.boxCrop;
+      const aspect = (crop && crop.sh > 0) ? (crop.sw / crop.sh) : 1.5;
+      const bw = 1040;
+      const bh = bw / aspect;
+      const boxRect = { x: (out.width - bw) / 2, y: (out.height - bh) / 2 + 12, w: bw, h: bh };
+      drawBentoScene(ctx, boxRect, false);
+
+      if (showFrame) {
+        ctx.save();
+        ctx.strokeStyle = '#fff9ef';
+        ctx.lineWidth = 28;
+        ctx.strokeRect(14, 14, out.width - 28, out.height - 28);
+        ctx.strokeStyle = '#d49654';
+        ctx.lineWidth = 5;
+        ctx.strokeRect(30, 30, out.width - 60, out.height - 60);
+
+        // Top Ribbon Banner
+        const rx = out.width / 2 - 330, ry = 38, rw = 660, rh = 86;
+        roundRect(ctx, rx, ry, rw, rh, 43);
+        ctx.fillStyle = '#fff9ec';
+        ctx.fill();
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#d49654';
+        ctx.stroke();
+
+        ctx.fillStyle = '#6a3d24';
+        ctx.font = '700 32px Fredoka, Nunito, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('BENTO CREATION COMPLETE!', out.width / 2, ry + 33);
+
+        ctx.fillStyle = '#c94e72';
+        ctx.font = '800 22px Nunito, sans-serif';
+        const starStr = '★'.repeat(Math.round(lastStats.stars)) + '☆'.repeat(5 - Math.round(lastStats.stars));
+        ctx.fillText(`${starStr}  Harmony & Style: ${lastStats.total}%`, out.width / 2, ry + 64);
+
+        // Bottom Ribbon Caption Bar with Date Stamp
+        const dateStr = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+        const fullCap = `${captionText || 'My Cozy Bento'}  •  ${dateStr}`;
+        const bx = out.width / 2 - 360, by = out.height - 104, brw = 720, brh = 56;
+        roundRect(ctx, bx, by, brw, brh, 28);
+        ctx.fillStyle = 'rgba(255, 250, 240, 0.95)';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#cfa374';
+        ctx.stroke();
+
+        ctx.fillStyle = '#6a3d24';
+        ctx.font = '700 24px Fredoka, Nunito, sans-serif';
+        ctx.fillText(fullCap, out.width / 2, by + 29);
+        ctx.restore();
+      }
+      return out;
+    }
+
+    function buildDomBentoElement(withPostcardChrome = false, captionText = '', showFrame = true) {
+      const wrap = document.createElement('div');
+      wrap.className = withPostcardChrome ? ('dom-postcard' + (showFrame ? ' framed' : '')) : 'dom-bento-stage';
+
+      const bgImg = document.createElement('img');
+      bgImg.className = 'dom-bg';
+      bgImg.src = AssetManager.urls['table-bg.png'];
+      wrap.appendChild(bgImg);
+
+      const boxWrap = document.createElement('div');
+      boxWrap.className = 'dom-bento-box-wrap';
+      if (withPostcardChrome) {
+        boxWrap.style.left = '13%';
+        boxWrap.style.top = '14%';
+        boxWrap.style.width = '74%';
+        boxWrap.style.height = '72%';
+      }
+
+      const clip = document.createElement('div');
+      clip.className = 'dom-bento-box-clip';
+      const boxRaw = AssetManager.get('bento-box-empty.png');
+      const iw = (boxRaw && (boxRaw.naturalWidth || boxRaw.width)) || 960;
+      const ih = (boxRaw && (boxRaw.naturalHeight || boxRaw.height)) || 600;
+      const crop = State.boxCrop;
+
+      const bImg = document.createElement('img');
+      bImg.src = AssetManager.urls['bento-box-empty.png'];
+      bImg.style.width = `${(iw / crop.sw) * 100}%`;
+      bImg.style.height = `${(ih / crop.sh) * 100}%`;
+      bImg.style.left = `${-(crop.sx / crop.sw) * 100}%`;
+      bImg.style.top = `${-(crop.sy / crop.sh) * 100}%`;
+      clip.appendChild(bImg);
+      boxWrap.appendChild(clip);
+
+      const itemsLayer = document.createElement('div');
+      itemsLayer.className = 'dom-bento-items';
+      for (const it of getSortedItems()) {
+        const ing = ING_BY_ID[it.ingId];
+        if (!ing) continue;
+        const el = document.createElement('img');
+        el.className = 'dom-bento-item';
+        el.src = AssetManager.urls[ing.filename];
+        const widthPct = ((ing.size * it.scale) / 515) * 100;
+        el.style.width = `${widthPct}%`;
+        el.style.left = `${it.nx * 100}%`;
+        el.style.top = `${it.ny * 100}%`;
+        el.style.transform = `translate(-50%, -50%) rotate(${it.rot}deg) scaleX(${it.flipX ? -1 : 1})`;
+        itemsLayer.appendChild(el);
+      }
+      boxWrap.appendChild(itemsLayer);
+      wrap.appendChild(boxWrap);
+
+      if (withPostcardChrome && showFrame) {
+        const topRib = document.createElement('div');
+        topRib.className = 'dom-postcard-top';
+        const starStr = '★'.repeat(Math.round(lastStats.stars)) + '☆'.repeat(5 - Math.round(lastStats.stars));
+        topRib.innerHTML = `<strong>BENTO CREATION COMPLETE!</strong><span>${starStr} Harmony &amp; Style: ${lastStats.total}%</span>`;
+        wrap.appendChild(topRib);
+
+        const dateStr = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+        const botRib = document.createElement('div');
+        botRib.className = 'dom-postcard-bottom';
+        botRib.textContent = `${captionText || 'My Cozy Bento'} • ${dateStr}`;
+        wrap.appendChild(botRib);
+      }
+      return wrap;
+    }
+
+    let postcardTainted = false;
+    let currentPostcardCanvas = null;
+    let currentPostcardDataUrl = null;
+    let currentPostcardBlob = null;
+    let currentPostcardFile = null;
+
+    function getPostcardFilename() {
+      return `bento-postcard-level-${LEVELS[State.levelIndex].id}.png`;
+    }
+
+    // Synchronous dataURL -> Blob conversion keeps navigator.share() inside the tap gesture
+    function dataUrlToBlob(dataUrl) {
+      const parts = dataUrl.split(',');
+      const mimeMatch = parts[0].match(/:(.*?);/);
+      const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+      const binary = atob(parts[1]);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new Blob([bytes], { type: mime });
+    }
+
+    function refreshPostcardPreview() {
+      const host = document.getElementById('postcard-preview-host');
+      const note = document.getElementById('postcard-file-note');
+      const shareBtn = document.getElementById('postcard-share-btn');
+      const dlBtn = document.getElementById('postcard-download-btn');
+      const printBtn = document.getElementById('postcard-print-btn');
+      const caption = document.getElementById('postcard-caption-input').value.trim();
+      const showFrame = document.getElementById('postcard-frame-toggle').checked;
+
+      host.innerHTML = '';
+      postcardTainted = false;
+      currentPostcardCanvas = null;
+      currentPostcardDataUrl = null;
+      currentPostcardBlob = null;
+      currentPostcardFile = null;
+
+      try {
+        const c = buildPostcardCanvas(caption, showFrame);
+        // Test exportability (throws SecurityError if tainted on file://)
+        const testUrl = c.toDataURL('image/png');
+        const img = document.createElement('img');
+        img.className = 'postcard-canvas-img';
+        img.src = testUrl;
+        img.alt = 'Bento Photo Postcard';
+        host.appendChild(img);
+
+        currentPostcardCanvas = c;
+        currentPostcardDataUrl = testUrl;
+        currentPostcardBlob = dataUrlToBlob(testUrl);
+        try {
+          currentPostcardFile = new File([currentPostcardBlob], getPostcardFilename(), { type: 'image/png' });
+        } catch (fileErr) {
+          currentPostcardFile = null;
+        }
+
+        note.classList.remove('visible');
+        shareBtn.classList.remove('is-disabled');
+        dlBtn.classList.remove('is-disabled');
+        printBtn.style.display = 'none';
+      } catch (err) {
+        postcardTainted = true;
+        host.appendChild(buildDomBentoElement(true, caption, showFrame));
+        note.classList.add('visible');
+        shareBtn.classList.add('is-disabled');
+        dlBtn.classList.add('is-disabled');
+        printBtn.style.display = '';
+      }
+    }
+
+    function openPostcardModal() {
+      Sound.shutter();
+      const lv = LEVELS[State.levelIndex];
+      const inp = document.getElementById('postcard-caption-input');
+      if (!inp.dataset.edited) inp.value = lv.short;
+      refreshPostcardPreview();
+      document.getElementById('postcard-modal').classList.add('open');
+    }
+
+    function saveBlobAsDownload(blob, filename, toastMessage) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showStatusToast(toastMessage);
+    }
+
+    // Native share sheet (iOS "Save Image" / Android / macOS "Add to Photos") with safe fallbacks
+    async function sharePostcard() {
+      if (postcardTainted || !currentPostcardCanvas) {
+        showStatusToast('Use Print / Save as PDF when running locally via file://');
+        return;
+      }
+
+      const filename = getPostcardFilename();
+      const caption = document.getElementById('postcard-caption-input').value.trim() || 'My Cozy Bento';
+      let blob = currentPostcardBlob;
+      if (!blob && currentPostcardDataUrl) {
+        try { blob = dataUrlToBlob(currentPostcardDataUrl); } catch (err) { blob = null; }
+      }
+      if (!blob) {
+        downloadPostcardPNG();
+        return;
+      }
+
+      let file = currentPostcardFile;
+      if (!file) {
+        try { file = new File([blob], filename, { type: 'image/png' }); } catch (err) { file = null; }
+      }
+
+      let canShareFile = false;
+      if (file && typeof navigator.share === 'function') {
+        try {
+          canShareFile = !navigator.canShare || navigator.canShare({ files: [file] });
+        } catch (err) {
+          canShareFile = false;
+        }
+      }
+
+      if (canShareFile) {
+        try {
+          Sound.shutter();
+          await navigator.share({
+            title: 'Bento Chef: Decorate!',
+            text: `${caption} — ${lastStats.total}% Cuteness & Harmony`,
+            files: [file]
+          });
+          showStatusToast('Postcard shared / saved!');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      // Fallback when Web Share Level 2 file sharing is unavailable
+      const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      Sound.shutter();
+      if (isTouch) {
+        showStatusToast('Long-press the postcard image above to Save to Photos, or tap Download PNG!');
+      } else {
+        try {
+          saveBlobAsDownload(blob, filename, 'Share sheet unavailable here — downloaded PNG instead!');
+        } catch (err) {
+          fallbackDataUrlDownload(currentPostcardCanvas, filename);
+        }
+      }
+    }
+
+    function downloadPostcardPNG() {
+      if (postcardTainted || !currentPostcardCanvas) {
+        showStatusToast('Use Print / Save as PDF when running locally via file://');
+        return;
+      }
+      Sound.shutter();
+      const filename = getPostcardFilename();
+      try {
+        if (currentPostcardBlob) {
+          saveBlobAsDownload(currentPostcardBlob, filename, 'Downloaded Bento Postcard (PNG)!');
+        } else if (currentPostcardCanvas.toBlob) {
+          currentPostcardCanvas.toBlob(blob => {
+            if (!blob) return fallbackDataUrlDownload(currentPostcardCanvas, filename);
+            saveBlobAsDownload(blob, filename, 'Downloaded Bento Postcard (PNG)!');
+          }, 'image/png');
+        } else {
+          fallbackDataUrlDownload(currentPostcardCanvas, filename);
+        }
+      } catch (err) {
+        postcardTainted = true;
+        refreshPostcardPreview();
+      }
+    }
+
+    function fallbackDataUrlDownload(canvas, filename) {
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showStatusToast('Downloaded Bento Postcard (PNG)!');
+    }
+
+    /* =========================================================================
+       9. DOCK, LEVEL DRAWER, LAYERS PANEL & SELECTION UI
+       ========================================================================= */
+    function renderDockTabs() {
+      const wrap = document.getElementById('dock-tabs');
+      wrap.innerHTML = '';
+      for (const cat of CATEGORIES) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'dock-tab' + (State.activeTab === cat.id ? ' active' : '');
+        btn.textContent = cat.label;
+        btn.addEventListener('click', () => {
+          State.activeTab = cat.id;
+          Sound.pop();
+          renderDockTabs();
+          renderIngredientStrip();
+        });
+        wrap.appendChild(btn);
+      }
+    }
+
+    function renderIngredientStrip() {
+      const strip = document.getElementById('ingredient-strip');
+      strip.innerHTML = '';
+      const list = INGREDIENTS.filter(i => i.cat === State.activeTab);
+      for (const ing of list) {
+        const tile = document.createElement('div');
+        tile.className = 'ing-tile' + (State.armedIngId === ing.id ? ' armed' : '');
+        tile.dataset.ingId = ing.id;
+        tile.innerHTML = `<img src="${AssetManager.urls[ing.filename]}" alt="${ing.name}" /><span>${ing.name}</span>`;
+        tile.addEventListener('pointerdown', e => startDockDragOrTap(e, ing));
+        strip.appendChild(tile);
+      }
+    }
+
+    function renderGoalsDrawer() {
+      const level = LEVELS[State.levelIndex];
+      document.getElementById('level-title-text').textContent = level.title;
+
+      const ul = document.getElementById('goal-list');
+      ul.innerHTML = '';
+      for (const g of level.goals) {
+        const done = g.check(State.items, lastStats);
+        const li = document.createElement('li');
+        li.className = 'goal-item' + (done ? ' done' : '');
+        li.innerHTML = `<span class="goal-check">${done ? '✓' : '•'}</span><span>${g.text}</span>`;
+        ul.appendChild(li);
+      }
+
+      const picker = document.getElementById('level-picker');
+      picker.innerHTML = '';
+      LEVELS.forEach((lv, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'level-opt-btn' + (idx === State.levelIndex ? ' active' : '');
+        btn.innerHTML = `<span>${lv.title}</span><span>${idx === State.levelIndex ? 'Playing' : 'Play'}</span>`;
+        btn.addEventListener('click', () => {
+          State.levelIndex = idx;
+          toggleLevelDrawer(false);
+          Sound.pop();
+          recalcScore(false);
+          showStatusToast(`Switched to ${lv.short}`);
+        });
+        picker.appendChild(btn);
+      });
+    }
+
+    function toggleLevelDrawer(force) {
+      const drawer = document.getElementById('level-drawer');
+      const btn = document.getElementById('level-banner-btn');
+      const open = force !== undefined ? force : !drawer.classList.contains('open');
+      drawer.classList.toggle('open', open);
+      btn.classList.toggle('open', open);
+    }
+
+    function syncSelectionUI() {
+      const bar = document.getElementById('item-controls');
+      const item = State.items.find(i => i.uid === State.selectedUid);
+      if (!item) {
+        bar.classList.remove('visible');
+        renderLayersPanel();
+        return;
+      }
+      document.getElementById('ctrl-item-name').textContent = ING_BY_ID[item.ingId].name + (item.locked ? ' 🔒' : '');
+      const lockBtn = document.getElementById('ctrl-lock-btn');
+      lockBtn.textContent = item.locked ? '🔒' : '🔓';
+      lockBtn.classList.toggle('is-locked', item.locked);
+
+      bar.querySelectorAll('[data-act]').forEach(btn => {
+        const act = btn.dataset.act;
+        if (['rotL', 'rotR', 'scaleDown', 'scaleUp', 'flip', 'del'].includes(act)) {
+          btn.disabled = !!item.locked;
+        }
+      });
+
+      bar.classList.add('visible');
+      renderLayersPanel();
+    }
+
+    function renderLayersPanel() {
+      document.getElementById('layers-count').textContent = State.items.length;
+      const listEl = document.getElementById('layers-list');
+      const sortedFrontToBack = getSortedItems().reverse();
+
+      if (!sortedFrontToBack.length) {
+        listEl.innerHTML = '<div class="layers-empty">No ingredients placed yet.<br/>Drag or tap items from the dock!</div>';
+        return;
+      }
+
+      listEl.innerHTML = '';
+      sortedFrontToBack.forEach((it, idx) => {
+        const ing = ING_BY_ID[it.ingId];
+        if (!ing) return;
+        const row = document.createElement('div');
+        row.className = 'layer-row' + (it.uid === State.selectedUid ? ' selected' : '') + (it.locked ? ' locked' : '');
+        row.innerHTML = `
+          <img class="layer-thumb" src="${AssetManager.urls[ing.filename]}" alt="${ing.name}" />
+          <div class="layer-meta">
+            <span class="layer-name">${ing.name}</span>
+            <span class="layer-tier">${ing.cat}</span>
+          </div>
+          <div class="layer-actions">
+            <button class="layer-act-btn" data-l-act="up" title="Move Up" ${idx === 0 ? 'disabled' : ''}>▲</button>
+            <button class="layer-act-btn" data-l-act="down" title="Move Down" ${idx === sortedFrontToBack.length - 1 ? 'disabled' : ''}>▼</button>
+            <button class="layer-act-btn ${it.locked ? 'locked-on' : ''}" data-l-act="lock" title="${it.locked ? 'Unlock' : 'Lock'}">${it.locked ? '🔒' : '🔓'}</button>
+            <button class="layer-act-btn del" data-l-act="del" title="Delete" ${it.locked ? 'disabled' : ''}>✕</button>
+          </div>
+        `;
+
+        row.addEventListener('click', e => {
+          const actBtn = e.target.closest('[data-l-act]');
+          if (!actBtn) {
+            State.selectedUid = it.uid;
+            Sound.pop();
+            syncSelectionUI();
+            return;
+          }
+          e.stopPropagation();
+          const act = actBtn.dataset.lAct;
+          if (act === 'up') reorderItemStep(it.uid, 1);
+          else if (act === 'down') reorderItemStep(it.uid, -1);
+          else if (act === 'lock') {
+            pushHistory();
+            it.locked = !it.locked;
+            State.selectedUid = it.uid;
+            Sound.pop();
+            syncSelectionUI();
+          } else if (act === 'del' && !it.locked) {
+            pushHistory();
+            State.items = State.items.filter(x => x.uid !== it.uid);
+            if (State.selectedUid === it.uid) State.selectedUid = null;
+            Sound.poof();
+            syncSelectionUI();
+            recalcScore(false);
+          }
+        });
+        listEl.appendChild(row);
+      });
+    }
+
+    function reorderItemStep(uid, dir) {
+      const sorted = getSortedItems();
+      const idx = sorted.findIndex(i => i.uid === uid);
+      const swapIdx = idx + dir;
+      if (idx < 0 || swapIdx < 0 || swapIdx >= sorted.length) return;
+      pushHistory();
+      const a = sorted[idx];
+      const b = sorted[swapIdx];
+      const tmp = a.zOrder;
+      a.zOrder = b.zOrder;
+      b.zOrder = tmp;
+      if (a.zOrder === b.zOrder) a.zOrder += dir;
+      Sound.pop();
+      syncSelectionUI();
+    }
+
+    function sendItemToExtreme(uid, toFront) {
+      const item = State.items.find(i => i.uid === uid);
+      if (!item || State.items.length < 2) return;
+      pushHistory();
+      const orders = State.items.map(i => i.zOrder);
+      item.zOrder = toFront ? Math.max(...orders) + 1 : Math.min(...orders) - 1;
+      Sound.pop();
+      syncSelectionUI();
+    }
+
+    function autoLayerAll() {
+      if (!State.items.length) return;
+      pushHistory();
+      const counters = {};
+      for (const it of State.items) {
+        const cat = ING_BY_ID[it.ingId].cat;
+        const base = TIER_BASE[cat] || 300;
+        counters[base] = (counters[base] || 0) + 1;
+        it.zOrder = base + counters[base];
+      }
+      Sound.pop();
+      syncSelectionUI();
+      showStatusToast('Reset to natural culinary layers!');
+    }
+
+    function setArmed(ingId) {
+      State.armedIngId = ingId;
+      const pill = document.getElementById('armed-pill');
+      if (ingId) {
+        document.getElementById('armed-text').textContent = `Tap inside bento to stamp: ${ING_BY_ID[ingId].name}`;
+        pill.classList.add('visible');
+      } else {
+        pill.classList.remove('visible');
+      }
+      renderIngredientStrip();
+    }
+
+    /* =========================================================================
+       10. TACTILE POINTER INTERACTIONS (DRAG, TAP-TO-STAMP, MANIPULATE)
+       ========================================================================= */
+    const ghostEl = document.getElementById('drag-ghost');
+    const ghostImg = document.getElementById('drag-ghost-img');
+    const tweezersEl = document.getElementById('tweezers-overlay');
+
+    function startDockDragOrTap(e, ing) {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      const startX = e.clientX;
+      const startY = e.clientY;
+      let moved = false;
+
+      const onMove = ev => {
+        if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 7) {
+          moved = true;
+          State.dragging = { mode: 'new', ingId: ing.id, x: ev.clientX, y: ev.clientY };
+          showDragGhost(ing, ev.clientX, ev.clientY);
+        }
+        if (moved) {
+          State.dragging.x = ev.clientX;
+          State.dragging.y = ev.clientY;
+          updateDragGhost(ing, ev.clientX, ev.clientY);
+        }
+      };
+
+      const onUp = ev => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        if (!moved) {
+          Sound.pop();
+          setArmed(State.armedIngId === ing.id ? null : ing.id);
+          return;
+        }
+        hideDragGhost();
+        const pt = clientToBentoNorm(ev.clientX, ev.clientY);
+        if (isInsideBento(pt.nx, pt.ny)) {
+          placeNewItem(ing.id, pt.nx, pt.ny);
+        }
+        State.dragging = null;
+        State.hoverComp = null;
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    }
+
+    function showDragGhost(ing, x, y) {
+      const sz = ing.size * (State.boxRect.w / 515);
+      ghostEl.style.width = sz + 'px';
+      ghostEl.style.height = sz + 'px';
+      ghostImg.src = AssetManager.urls[ing.filename];
+      ghostEl.style.display = 'block';
+      updateDragGhost(ing, x, y);
+    }
+
+    function updateDragGhost(ing, x, y) {
+      ghostEl.style.left = x + 'px';
+      ghostEl.style.top = y + 'px';
+      const useTweezers = ing.cat === 'garnish' || ing.cat === 'finish';
+      tweezersEl.style.display = useTweezers ? 'block' : 'none';
+      if (useTweezers) {
+        tweezersEl.style.left = x + 'px';
+        tweezersEl.style.top = y + 'px';
+      }
+      const pt = clientToBentoNorm(x, y);
+      State.hoverComp = isInsideBento(pt.nx, pt.ny) ? getCompartmentAt(pt.nx, pt.ny) : null;
+    }
+
+    function hideDragGhost() {
+      ghostEl.style.display = 'none';
+      tweezersEl.style.display = 'none';
+    }
+
+    function clientToBentoNorm(clientX, clientY) {
+      const rect = bentoCanvas.getBoundingClientRect();
+      const cx = clientX - rect.left;
+      const cy = clientY - rect.top;
+      return {
+        cx, cy,
+        nx: (cx - State.boxRect.x) / State.boxRect.w,
+        ny: (cy - State.boxRect.y) / State.boxRect.h
+      };
+    }
+
+    function placeNewItem(ingId, nx, ny) {
+      pushHistory();
+      const cat = ING_BY_ID[ingId].cat;
+      const item = {
+        uid: State.nextUid++,
+        ingId,
+        nx, ny,
+        scale: 1,
+        rot: 0,
+        flipX: false,
+        zOrder: nextZOrderForCat(cat),
+        locked: false,
+        bornAt: performance.now()
+      };
+      State.items.push(item);
+      State.selectedUid = item.uid;
+      Sound.place();
+      spawnBurst(State.boxRect.x + nx * State.boxRect.w, State.boxRect.y + ny * State.boxRect.h, 'sparkle');
+      syncSelectionUI();
+      recalcScore(true);
+    }
+
+    function hitTestItem(cx, cy) {
+      const sorted = getSortedItems().reverse();
+      const scaleFactor = State.boxRect.w / 515;
+      let lockedHit = null;
+      for (const it of sorted) {
+        const ing = ING_BY_ID[it.ingId];
+        if (!ing) continue;
+        const px = State.boxRect.x + it.nx * State.boxRect.w;
+        const py = State.boxRect.y + it.ny * State.boxRect.h;
+        const r = (ing.size * it.scale * scaleFactor) * 0.45;
+        if (Math.hypot(cx - px, cy - py) <= Math.max(20, r)) {
+          if (!it.locked) return it;
+          if (!lockedHit) lockedHit = it;
+        }
+      }
+      return lockedHit;
+    }
+
+    bentoCanvas.addEventListener('pointerdown', e => {
+      toggleLevelDrawer(false);
+      const pt = clientToBentoNorm(e.clientX, e.clientY);
+
+      if (State.armedIngId && isInsideBento(pt.nx, pt.ny)) {
+        placeNewItem(State.armedIngId, pt.nx, pt.ny);
+        return;
+      }
+
+      const hit = hitTestItem(pt.cx, pt.cy);
+      if (!hit) {
+        State.selectedUid = null;
+        syncSelectionUI();
+        return;
+      }
+
+      State.selectedUid = hit.uid;
+      syncSelectionUI();
+      Sound.pop();
+
+      if (hit.locked) return;
+
+      const startNx = hit.nx;
+      const startNy = hit.ny;
+      const offNx = hit.nx - pt.nx;
+      const offNy = hit.ny - pt.ny;
+      let moved = false;
+      let pushed = false;
+
+      const onMove = ev => {
+        const cur = clientToBentoNorm(ev.clientX, ev.clientY);
+        if (!moved && Math.hypot((cur.nx + offNx) - startNx, (cur.ny + offNy) - startNy) > 0.008) {
+          moved = true;
+          if (!pushed) { pushHistory(); pushed = true; }
+          State.dragging = { mode: 'move', uid: hit.uid };
+        }
+        if (moved) {
+          hit.nx = cur.nx + offNx;
+          hit.ny = cur.ny + offNy;
+          State.hoverComp = isInsideBento(hit.nx, hit.ny) ? getCompartmentAt(hit.nx, hit.ny) : null;
+        }
+      };
+
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        if (moved) {
+          if (!isInsideBento(hit.nx, hit.ny)) {
+            const px = State.boxRect.x + hit.nx * State.boxRect.w;
+            const py = State.boxRect.y + hit.ny * State.boxRect.h;
+            State.items = State.items.filter(i => i.uid !== hit.uid);
+            State.selectedUid = null;
+            spawnBurst(px, py, 'poof');
+            Sound.poof();
+            syncSelectionUI();
+          }
+          recalcScore(true);
+        }
+        State.dragging = null;
+        State.hoverComp = null;
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+
+    // Selected Item Control Pill Actions
+    document.getElementById('item-controls').addEventListener('click', e => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn || btn.disabled) return;
+      const act = btn.dataset.act;
+      const item = State.items.find(i => i.uid === State.selectedUid);
+      if (!item) return;
+
+      if (act === 'lock') {
+        pushHistory();
+        item.locked = !item.locked;
+        Sound.pop();
+        syncSelectionUI();
+        return;
+      }
+      if (act === 'layerUp') { reorderItemStep(item.uid, 1); return; }
+      if (act === 'layerDown') { reorderItemStep(item.uid, -1); return; }
+      if (act === 'toFront') { sendItemToExtreme(item.uid, true); return; }
+      if (act === 'toBack') { sendItemToExtreme(item.uid, false); return; }
+
+      if (item.locked && act !== 'dup') return;
+
+      pushHistory();
+      if (act === 'rotL') item.rot -= 15;
+      else if (act === 'rotR') item.rot += 15;
+      else if (act === 'scaleDown') item.scale = Math.max(0.55, +(item.scale - 0.12).toFixed(2));
+      else if (act === 'scaleUp') item.scale = Math.min(1.65, +(item.scale + 0.12).toFixed(2));
+      else if (act === 'flip') item.flipX = !item.flipX;
+      else if (act === 'dup') {
+        const copy = {
+          ...item,
+          uid: State.nextUid++,
+          nx: Math.min(0.88, item.nx + 0.04),
+          ny: Math.min(0.86, item.ny + 0.04),
+          zOrder: item.zOrder + 1,
+          locked: false,
+          bornAt: performance.now()
+        };
+        State.items.push(copy);
+        State.selectedUid = copy.uid;
+      } else if (act === 'del') {
+        spawnBurst(State.boxRect.x + item.nx * State.boxRect.w, State.boxRect.y + item.ny * State.boxRect.h, 'poof');
+        State.items = State.items.filter(i => i.uid !== item.uid);
+        State.selectedUid = null;
+        Sound.poof();
+      }
+      if (act !== 'del') Sound.pop();
+      syncSelectionUI();
+      recalcScore(true);
+    });
+
+    // Keyboard Shortcuts
+    window.addEventListener('keydown', e => {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        undo();
+        return;
+      }
+      if (e.key === 'Escape') {
+        State.selectedUid = null;
+        setArmed(null);
+        toggleLevelDrawer(false);
+        syncSelectionUI();
+        return;
+      }
+      const item = State.items.find(i => i.uid === State.selectedUid);
+      if (!item) return;
+      if (e.key === 'l' || e.key === 'L') {
+        pushHistory();
+        item.locked = !item.locked;
+        Sound.pop();
+        syncSelectionUI();
+        return;
+      }
+      if (item.locked) return;
+      if (e.key === 'r' || e.key === 'R') { pushHistory(); item.rot -= 15; Sound.pop(); }
+      else if (e.key === 'e' || e.key === 'E') { pushHistory(); item.rot += 15; Sound.pop(); }
+      else if (e.key === '+' || e.key === '=') { pushHistory(); item.scale = Math.min(1.65, item.scale + 0.1); Sound.pop(); }
+      else if (e.key === '-' || e.key === '_') { pushHistory(); item.scale = Math.max(0.55, item.scale - 0.1); Sound.pop(); }
+      else if (e.key === 'Backspace' || e.key === 'Delete') {
+        e.preventDefault();
+        pushHistory();
+        State.items = State.items.filter(i => i.uid !== item.uid);
+        State.selectedUid = null;
+        Sound.poof();
+        syncSelectionUI();
+        recalcScore(false);
+      }
+    });
+
+    /* =========================================================================
+       11. SERVE BENTO CELEBRATION & MODAL
+       ========================================================================= */
+    function triggerConfetti() {
+      const cols = ['#ff85a2', '#ffd24c', '#8ce09b', '#87cefa', '#ffb463'];
+      for (let i = 0; i < 95; i++) {
+        confetti.push({
+          x: window.innerWidth * (0.2 + Math.random() * 0.6),
+          y: window.innerHeight * 0.45,
+          vx: (Math.random() - 0.5) * 14,
+          vy: -6 - Math.random() * 11,
+          w: 7 + Math.random() * 6,
+          h: 4 + Math.random() * 5,
+          rot: Math.random() * Math.PI * 2,
+          vr: (Math.random() - 0.5) * 0.25,
+          color: cols[i % cols.length],
+          life: 1
+        });
+      }
+    }
+
+    function openServeModal() {
+      recalcScore(false);
+      Sound.fanfare();
+      triggerConfetti();
+
+      const lv = LEVELS[State.levelIndex];
+      document.getElementById('showcase-level-name').textContent = lv.title;
+
+      const frame = document.getElementById('showcase-snapshot-frame');
+      frame.innerHTML = '';
+      try {
+        const c = buildPostcardCanvas(lv.short, false);
+        const img = document.createElement('img');
+        img.src = c.toDataURL('image/png');
+        img.alt = 'Your finished bento box';
+        frame.appendChild(img);
+      } catch (err) {
+        frame.appendChild(buildDomBentoElement(false));
+      }
+
+      document.getElementById('showcase-stars').innerHTML = renderStarsHTML(lastStats.stars);
+      document.getElementById('showcase-pct').textContent = `${lastStats.total}% Cuteness & Harmony`;
+
+      const setBar = (id, val) => {
+        document.getElementById(id).style.width = val + '%';
+        document.getElementById(id + '-txt').textContent = val + '%';
+      };
+      setBar('bar-color', lastStats.colorPct);
+      setBar('bar-comp', lastStats.compPct);
+      setBar('bar-craft', lastStats.craftPct);
+      setBar('bar-theme', lastStats.themePct);
+
+      let note = 'A cozy start! Try adding more colorful garnishes and filling all 5 compartments for extra harmony.';
+      if (lastStats.total >= 85) note = 'Masterpiece Bento! Your Goshiki color balance, playful garnishes, and cozy layering look straight out of a Kyoto kitchen!';
+      else if (lastStats.total >= 60) note = 'Super appetizing! A couple more finishing touches like sesame, scallions, or cute nori faces will make it shine even brighter.';
+      document.getElementById('chef-note').textContent = note;
+
+      document.getElementById('showcase-modal').classList.add('open');
+    }
+
+    /* =========================================================================
+       12. CONCEPT POSTER LOADER, BUTTON WIRING & BOOTSTRAP
+       ========================================================================= */
+    function loadConceptPoster() {
+      const img = document.getElementById('concept-poster-img');
+      const fallback = document.getElementById('concept-fallback-card');
+      const paths = [
+        './Bento Concept 04.jpeg',
+        './assets/Bento Concept 04.jpeg',
+        './bento-concept-04.jpeg',
+        './assets/bento-concept-04.jpeg',
+        './Bento Concept 04.jpg'
+      ];
+      let idx = 0;
+      const tryNext = () => {
+        if (idx >= paths.length) {
+          img.style.display = 'none';
+          fallback.classList.add('visible');
+          return;
+        }
+        img.onload = () => {
+          img.style.display = 'block';
+          fallback.classList.remove('visible');
+        };
+        img.onerror = () => { idx++; tryNext(); };
+        img.src = paths[idx];
+      };
+      tryNext();
+    }
+
+    document.getElementById('level-banner-btn').addEventListener('click', () => toggleLevelDrawer());
+    document.getElementById('btn-undo').addEventListener('click', undo);
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      if (!State.items.length) return;
+      pushHistory();
+      State.items = [];
+      State.selectedUid = null;
+      State.discoveredCombos.clear();
+      Sound.poof();
+      syncSelectionUI();
+      recalcScore(false);
+    });
+    document.getElementById('btn-layers').addEventListener('click', () => {
+      const panel = document.getElementById('layers-panel');
+      const open = panel.classList.toggle('open');
+      document.getElementById('btn-layers').classList.toggle('active-toggle', open);
+      Sound.pop();
+    });
+    document.getElementById('layers-close').addEventListener('click', () => {
+      document.getElementById('layers-panel').classList.remove('open');
+      document.getElementById('btn-layers').classList.remove('active-toggle');
+    });
+    document.getElementById('btn-auto-layer').addEventListener('click', autoLayerAll);
+    document.getElementById('btn-lock-all').addEventListener('click', () => {
+      if (!State.items.length) return;
+      pushHistory();
+      State.items.forEach(i => { i.locked = true; });
+      Sound.pop();
+      syncSelectionUI();
+    });
+    document.getElementById('btn-unlock-all').addEventListener('click', () => {
+      if (!State.items.length) return;
+      pushHistory();
+      State.items.forEach(i => { i.locked = false; });
+      Sound.pop();
+      syncSelectionUI();
+    });
+    document.getElementById('btn-photo').addEventListener('click', openPostcardModal);
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      Sound.enabled = !Sound.enabled;
+      const btn = document.getElementById('btn-sound');
+      btn.classList.toggle('is-muted', !Sound.enabled);
+      btn.title = Sound.enabled ? 'Sound: On (Click to Mute)' : 'Sound: Muted (Click to Unmute)';
+      document.getElementById('icon-sound-on').style.display = Sound.enabled ? 'block' : 'none';
+      document.getElementById('icon-sound-off').style.display = Sound.enabled ? 'none' : 'block';
+      if (Sound.enabled) Sound.pop();
+    });
+    document.getElementById('btn-scroll-concept').addEventListener('click', () => {
+      document.getElementById('concept-showcase').scrollIntoView({ behavior: 'smooth' });
+    });
+    document.getElementById('btn-back-to-top').addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    document.getElementById('armed-cancel').addEventListener('click', () => setArmed(null));
+    document.getElementById('btn-serve').addEventListener('click', openServeModal);
+    document.getElementById('modal-download').addEventListener('click', () => {
+      document.getElementById('showcase-modal').classList.remove('open');
+      openPostcardModal();
+    });
+    document.getElementById('modal-keep').addEventListener('click', () => {
+      document.getElementById('showcase-modal').classList.remove('open');
+    });
+    document.getElementById('modal-next').addEventListener('click', () => {
+      document.getElementById('showcase-modal').classList.remove('open');
+      State.levelIndex = (State.levelIndex + 1) % LEVELS.length;
+      State.items = [];
+      State.history = [];
+      State.selectedUid = null;
+      State.discoveredCombos.clear();
+      document.getElementById('btn-undo').disabled = true;
+      syncSelectionUI();
+      recalcScore(false);
+      Sound.pop();
+    });
+
+    // Postcard Studio Listeners
+    document.getElementById('postcard-caption-input').addEventListener('input', e => {
+      e.target.dataset.edited = '1';
+      refreshPostcardPreview();
+    });
+    document.getElementById('postcard-frame-toggle').addEventListener('change', refreshPostcardPreview);
+    document.getElementById('postcard-share-btn').addEventListener('click', sharePostcard);
+    document.getElementById('postcard-download-btn').addEventListener('click', downloadPostcardPNG);
+    document.getElementById('postcard-print-btn').addEventListener('click', () => window.print());
+    document.getElementById('postcard-close-btn').addEventListener('click', () => {
+      document.getElementById('postcard-modal').classList.remove('open');
+    });
+
+    window.addEventListener('resize', resizeCanvases);
+
+    async function bootGame() {
+      try {
+        await AssetManager.init();
+      } catch (err) {
+        console.error('Asset initialization error:', err);
+      }
+      loadConceptPoster();
+      resizeCanvases();
+      renderDockTabs();
+      renderIngredientStrip();
+      renderLayersPanel();
+      recalcScore(false);
+      animate();
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', bootGame);
+    } else {
+      bootGame();
+    }
+  </script>
+</body>
+</html>
