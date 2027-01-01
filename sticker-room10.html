@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Bento Chef: Decorate!</title>
   <!-- Optional cozy rounded display fonts with clean system fallbacks -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -56,7 +56,8 @@
       position: relative;
       width: 100%;
       height: 100vh;
-      min-height: 620px;
+      height: 100dvh;
+      min-height: 540px;
       overflow: hidden;
     }
 
@@ -439,7 +440,8 @@
       width: 100%;
       height: 100%;
       cursor: default;
-      touch-action: none;
+      /* Allow vertical page scrolling on empty table areas; JS locks scroll only while actively dragging items */
+      touch-action: pan-y;
     }
 
     /* Right Side HUD: Cuteness & Harmony Meter */
@@ -508,10 +510,10 @@
 
     .meter-fill {
       width: 100%;
-      height: 0%;
+      height: var(--meter-pct, 0%);
       border-radius: 999px;
       background: linear-gradient(0deg, #ff7ea6 0%, #ffb463 52%, #ffe45e 100%);
-      transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1), width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
       position: relative;
       box-shadow: 0 0 12px rgba(255, 196, 77, 0.7);
     }
@@ -981,11 +983,31 @@
       align-items: center;
       gap: 8px;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x;
       padding: 2px 4px 4px;
       flex: 1;
       min-width: 0;
       scrollbar-width: thin;
       scrollbar-color: #d4ad80 transparent;
+    }
+
+    .ing-tile {
+      flex-shrink: 0;
+      width: 82px;
+      height: 82px;
+      border-radius: 16px;
+      border: 2px solid transparent;
+      background: rgba(255, 255, 255, 0.65);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 4px 4px;
+      cursor: grab;
+      transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      /* Allow horizontal swiping to browse the tray while letting upward pull start a food drag */
+      touch-action: pan-x;
     }
 
     .ing-tile {
@@ -1707,15 +1729,111 @@
     }
 
     @media (max-width: 680px) {
-      #app { padding: 6px 8px 8px; }
-      .top-hud { grid-template-columns: 1fr auto; }
+      #app {
+        padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+        gap: 3px;
+      }
+      .top-hud {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        gap: 5px;
+      }
       .logo-wrap { display: none; }
-      .right-hud { right: 2px; transform: translateY(-50%) scale(0.84); transform-origin: right center; }
+      .level-banner-wrap { width: 100%; }
+      .level-banner {
+        min-width: 0;
+        width: 100%;
+        max-width: 360px;
+        padding: 5px 14px 4px;
+      }
+      .level-title-row { font-size: 13px; }
+      .top-controls {
+        width: 100%;
+        justify-content: center;
+        gap: 5px;
+        flex-wrap: nowrap;
+      }
+      .tool-btn {
+        padding: 6px 9px;
+        font-size: 12px;
+      }
+      /* Convert side meter into a slim horizontal bar at top of stage so the bento box gets full width */
+      .right-hud {
+        right: auto;
+        left: 50%;
+        top: 4px;
+        transform: translateX(-50%);
+        flex-direction: row;
+        gap: 6px;
+      }
+      .tap-hint-badge { display: none; }
+      .meter-column {
+        flex-direction: row;
+        align-items: center;
+        gap: 7px;
+        background: rgba(255, 249, 239, 0.92);
+        border: 2px solid #d49a6a;
+        border-radius: 999px;
+        padding: 3px 10px 3px 6px;
+        box-shadow: 0 3px 8px rgba(82, 42, 18, 0.14);
+      }
+      .kawaii-star-wrap {
+        width: 28px;
+        height: 28px;
+        margin-bottom: 0;
+      }
+      .kawaii-star-wrap svg {
+        width: 28px;
+        height: 28px;
+      }
+      .meter-track {
+        width: 96px;
+        height: 13px;
+        border-width: 2px;
+        padding: 2px;
+        flex-direction: row;
+        justify-content: flex-start;
+      }
+      .meter-fill {
+        width: var(--meter-pct, 0%);
+        height: 100%;
+        background: linear-gradient(90deg, #ff7ea6 0%, #ffb463 52%, #ffe45e 100%);
+      }
+      .meter-fill::after {
+        inset: 2px 3px auto 3px;
+        height: 3px;
+      }
+      .meter-label {
+        margin-top: 0;
+        padding: 0;
+        background: transparent;
+        font-size: 0;
+        line-height: 1;
+      }
+      .meter-percent {
+        font-size: 13px;
+        margin-top: 0;
+      }
+      .item-controls {
+        top: 4px;
+        max-width: calc(100% - 8px);
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding: 4px 8px;
+      }
+      .item-controls::-webkit-scrollbar { display: none; }
+      .ctrl-btn {
+        min-width: 30px;
+        height: 30px;
+        flex-shrink: 0;
+      }
       .bottom-area { grid-template-columns: 1fr; gap: 6px; }
-      .serve-wrap { width: 100%; }
-      .serve-btn { width: 100%; padding: 11px 16px; }
-      .ing-tile { width: 70px; height: 72px; }
-      .ing-tile img { width: 42px; height: 42px; }
+      .dock-tray { padding: 6px 8px; }
+      .serve-wrap { width: 100%; padding-bottom: 0; }
+      .serve-btn { width: 100%; padding: 10px 16px; font-size: 15px; }
+      .ing-tile { width: 72px; height: 74px; }
+      .ing-tile img { width: 44px; height: 44px; }
       .postcard-card .showcase-actions .modal-btn {
         flex: 1 1 auto;
         font-size: 13.5px;
@@ -1805,6 +1923,7 @@
             <svg id="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
           </button>
           <button id="btn-scroll-concept" class="tool-btn" type="button" title="Scroll to Master Concept Showcase">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="14" rx="2"/><path d="m8 21 4-4 4 4"/><path d="M12 17v4"/></svg>
             <span class="btn-label">Concept ↓</span>
           </button>
         </div>
@@ -2878,7 +2997,8 @@
       boxRect: { x: 0, y: 0, w: 600, h: 375 },
       hoverComp: null,
       particles: [],
-      dragging: null       // { mode: 'new'|'move', ingId?, uid?, x, y }
+      dragging: null,      // { mode: 'new'|'move', ingId?, uid?, x, y }
+      touchDragGuard: false
     };
 
     function computeBentoBoxCrop(img) {
@@ -3045,7 +3165,7 @@
 
     function updateHUD() {
       const { total, stars } = lastStats;
-      document.getElementById('meter-fill').style.height = total + '%';
+      document.getElementById('meter-fill').style.setProperty('--meter-pct', total + '%');
       document.getElementById('meter-percent').textContent = total + '%';
 
       // Dynamic Kawaii Star face
@@ -3139,21 +3259,22 @@
       bentoCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       // Enlarged responsive bento box rectangle preserving tight cropped aspect ratio
+      const isMobile = window.innerWidth <= 680;
       const crop = State.boxCrop;
       const aspect = (crop && crop.sh > 0) ? (crop.sw / crop.sh) : 1.5;
-      const maxW = Math.min(sw - 140, 1080);
-      const maxH = Math.min(sh - 16, 660);
+      const maxW = isMobile ? Math.min(sw - 12, 660) : Math.min(sw - 140, 1080);
+      const maxH = isMobile ? Math.min(sh - 56, 520) : Math.min(sh - 16, 660);
       let bw = maxW;
       let bh = bw / aspect;
       if (bh > maxH) {
         bh = maxH;
         bw = bh * aspect;
       }
-      bw = Math.max(280, bw);
+      bw = Math.max(240, bw);
       bh = bw / aspect;
-      const bx = (sw - 42 - bw) / 2;
-      const by = (sh - bh) / 2;
-      State.boxRect = { x: Math.max(10, bx), y: Math.max(4, by), w: bw, h: bh };
+      const bx = isMobile ? (sw - bw) / 2 : (sw - 42 - bw) / 2;
+      const by = isMobile ? Math.max(42, (sh - bh) / 2 + 16) : Math.max(4, (sh - bh) / 2);
+      State.boxRect = { x: Math.max(6, bx), y: by, w: bw, h: bh };
 
       renderTableBg();
     }
@@ -3890,44 +4011,99 @@
     const ghostImg = document.getElementById('drag-ghost-img');
     const tweezersEl = document.getElementById('tweezers-overlay');
 
+    // Lock native page scrolling ONLY while dragging a food item so empty table areas scroll smoothly on iOS
+    window.addEventListener('touchmove', e => {
+      if (State.dragging || State.touchDragGuard) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => {
+      if (!State.dragging) State.touchDragGuard = false;
+    }, { passive: true });
+
+    window.addEventListener('touchcancel', () => {
+      State.touchDragGuard = false;
+    }, { passive: true });
+
     function startDockDragOrTap(e, ing) {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
+      const isTouch = e.pointerType === 'touch';
+      const touchLift = isTouch ? 54 : 0;
       const startX = e.clientX;
       const startY = e.clientY;
-      let moved = false;
+      let mode = null; // 'drag' | 'scroll'
+
+      const cleanup = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onCancel);
+      };
 
       const onMove = ev => {
-        if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 7) {
-          moved = true;
-          State.dragging = { mode: 'new', ingId: ing.id, x: ev.clientX, y: ev.clientY };
-          showDragGhost(ing, ev.clientX, ev.clientY);
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        const distMoved = Math.hypot(dx, dy);
+
+        if (!mode && distMoved > 8) {
+          if (isTouch) {
+            // Pull upward out of the dock -> drag food into bento box; swipe sideways -> scroll ingredient tray
+            if (dy < -6 && Math.abs(dy) >= Math.abs(dx) * 0.65) {
+              mode = 'drag';
+              State.touchDragGuard = true;
+              State.dragging = { mode: 'new', ingId: ing.id, x: ev.clientX, y: ev.clientY - touchLift };
+              showDragGhost(ing, ev.clientX, ev.clientY - touchLift);
+            } else {
+              mode = 'scroll';
+              return;
+            }
+          } else {
+            mode = 'drag';
+            State.dragging = { mode: 'new', ingId: ing.id, x: ev.clientX, y: ev.clientY };
+            showDragGhost(ing, ev.clientX, ev.clientY);
+          }
         }
-        if (moved) {
+
+        if (mode === 'drag') {
+          const gy = ev.clientY - touchLift;
           State.dragging.x = ev.clientX;
-          State.dragging.y = ev.clientY;
-          updateDragGhost(ing, ev.clientX, ev.clientY);
+          State.dragging.y = gy;
+          updateDragGhost(ing, ev.clientX, gy);
         }
       };
 
       const onUp = ev => {
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-        if (!moved) {
+        cleanup();
+        State.touchDragGuard = false;
+        if (!mode) {
           Sound.pop();
           setArmed(State.armedIngId === ing.id ? null : ing.id);
           return;
         }
-        hideDragGhost();
-        const pt = clientToBentoNorm(ev.clientX, ev.clientY);
-        if (isInsideBento(pt.nx, pt.ny)) {
-          placeNewItem(ing.id, pt.nx, pt.ny);
+        if (mode === 'drag') {
+          hideDragGhost();
+          const pt = clientToBentoNorm(ev.clientX, ev.clientY - touchLift);
+          if (isInsideBento(pt.nx, pt.ny)) {
+            placeNewItem(ing.id, pt.nx, pt.ny);
+          }
+          State.dragging = null;
+          State.hoverComp = null;
         }
-        State.dragging = null;
-        State.hoverComp = null;
+      };
+
+      const onCancel = () => {
+        cleanup();
+        State.touchDragGuard = false;
+        if (mode === 'drag') {
+          hideDragGhost();
+          State.dragging = null;
+          State.hoverComp = null;
+        }
       };
 
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onCancel);
     }
 
     function showDragGhost(ing, x, y) {
@@ -3957,50 +4133,18 @@
       tweezersEl.style.display = 'none';
     }
 
-    function clientToBentoNorm(clientX, clientY) {
-      const rect = bentoCanvas.getBoundingClientRect();
-      const cx = clientX - rect.left;
-      const cy = clientY - rect.top;
-      return {
-        cx, cy,
-        nx: (cx - State.boxRect.x) / State.boxRect.w,
-        ny: (cy - State.boxRect.y) / State.boxRect.h
-      };
-    }
-
-    function placeNewItem(ingId, nx, ny) {
-      pushHistory();
-      const cat = ING_BY_ID[ingId].cat;
-      const item = {
-        uid: State.nextUid++,
-        ingId,
-        nx, ny,
-        scale: 1,
-        rot: 0,
-        flipX: false,
-        zOrder: nextZOrderForCat(cat),
-        locked: false,
-        bornAt: performance.now()
-      };
-      State.items.push(item);
-      State.selectedUid = item.uid;
-      Sound.place();
-      spawnBurst(State.boxRect.x + nx * State.boxRect.w, State.boxRect.y + ny * State.boxRect.h, 'sparkle');
-      syncSelectionUI();
-      recalcScore(true);
-    }
-
-    function hitTestItem(cx, cy) {
+    function hitTestItem(cx, cy, isTouch = false) {
       const sorted = getSortedItems().reverse();
       const scaleFactor = State.boxRect.w / 515;
       let lockedHit = null;
+      const minRadius = isTouch ? 28 : 20;
       for (const it of sorted) {
         const ing = ING_BY_ID[it.ingId];
         if (!ing) continue;
         const px = State.boxRect.x + it.nx * State.boxRect.w;
         const py = State.boxRect.y + it.ny * State.boxRect.h;
         const r = (ing.size * it.scale * scaleFactor) * 0.45;
-        if (Math.hypot(cx - px, cy - py) <= Math.max(20, r)) {
+        if (Math.hypot(cx - px, cy - py) <= Math.max(minRadius, r)) {
           if (!it.locked) return it;
           if (!lockedHit) lockedHit = it;
         }
@@ -4008,8 +4152,20 @@
       return lockedHit;
     }
 
+    // Engage touch scroll guard immediately on touchstart if touching an unlocked item inside the box
+    bentoCanvas.addEventListener('touchstart', e => {
+      if (!e.touches.length) return;
+      const t = e.touches[0];
+      const pt = clientToBentoNorm(t.clientX, t.clientY);
+      const hit = hitTestItem(pt.cx, pt.cy, true);
+      if (hit && !hit.locked) {
+        State.touchDragGuard = true;
+      }
+    }, { passive: true });
+
     bentoCanvas.addEventListener('pointerdown', e => {
       toggleLevelDrawer(false);
+      const isTouch = e.pointerType === 'touch';
       const pt = clientToBentoNorm(e.clientX, e.clientY);
 
       if (State.armedIngId && isInsideBento(pt.nx, pt.ny)) {
@@ -4017,9 +4173,10 @@
         return;
       }
 
-      const hit = hitTestItem(pt.cx, pt.cy);
+      const hit = hitTestItem(pt.cx, pt.cy, isTouch);
       if (!hit) {
         State.selectedUid = null;
+        State.touchDragGuard = false;
         syncSelectionUI();
         return;
       }
@@ -4028,7 +4185,12 @@
       syncSelectionUI();
       Sound.pop();
 
-      if (hit.locked) return;
+      if (hit.locked) {
+        State.touchDragGuard = false;
+        return;
+      }
+
+      if (isTouch) State.touchDragGuard = true;
 
       const startNx = hit.nx;
       const startNy = hit.ny;
@@ -4036,6 +4198,12 @@
       const offNy = hit.ny - pt.ny;
       let moved = false;
       let pushed = false;
+
+      const cleanup = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onCancel);
+      };
 
       const onMove = ev => {
         const cur = clientToBentoNorm(ev.clientX, ev.clientY);
@@ -4052,8 +4220,8 @@
       };
 
       const onUp = () => {
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
+        cleanup();
+        State.touchDragGuard = false;
         if (moved) {
           if (!isInsideBento(hit.nx, hit.ny)) {
             const px = State.boxRect.x + hit.nx * State.boxRect.w;
@@ -4070,8 +4238,16 @@
         State.hoverComp = null;
       };
 
+      const onCancel = () => {
+        cleanup();
+        State.touchDragGuard = false;
+        State.dragging = null;
+        State.hoverComp = null;
+      };
+
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onCancel);
     });
 
     // Selected Item Control Pill Actions
@@ -4345,6 +4521,10 @@
     });
 
     window.addEventListener('resize', resizeCanvases);
+    window.addEventListener('orientationchange', () => setTimeout(resizeCanvases, 150));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', resizeCanvases);
+    }
 
     async function bootGame() {
       try {
